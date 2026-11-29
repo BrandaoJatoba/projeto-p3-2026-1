@@ -127,6 +127,59 @@ DISCIPLINAS_PADRAO = [
     {"codigo": "PPGI 053", "nome": "Metodologia Científica", "grupo": "GRUPO 4", "natureza": "ELETIVAS", "creditos": 4, "obrigatoria": False},
     {"codigo": "PPGI 056", "nome": "Introdução a Identificação de Sistemas", "grupo": "GRUPO 4", "natureza": "ELETIVAS", "creditos": 4, "obrigatoria": False},
     {"codigo": "PPGI 057", "nome": "Revisão Sistemática da Literatura", "grupo": "GRUPO 4", "natureza": "ELETIVAS", "creditos": 4, "obrigatoria": False},
+
+    # ================= GRUPO 5 =================
+    # Disciplinas da graduação em Ciência da Computação (PPC 2019, ajustes NDE 2025).
+    # Inclui apenas as obrigatórias da formação geral (24) e as disciplinas das ênfases (16).
+    # Natureza DOCENCIA: usadas no Estágio Docência (não pertencem ao Mestrado).
+    # Créditos = carga horária / 18 (72h = 4, 144h = 8, 288h = 16).
+
+    # --- Obrigatórias da formação geral ---
+    {"codigo": "COMP359", "nome": "Programação 1", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP360", "nome": "Lógica para Computação", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP361", "nome": "Computação, Sociedade e Ética", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP362", "nome": "Matemática Discreta", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP363", "nome": "Cálculo Diferencial e Integral", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 8, "obrigatoria": False},
+    {"codigo": "COMP364", "nome": "Estrutura de Dados", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP365", "nome": "Banco de Dados", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP366", "nome": "Organização e Arquitetura de Computadores", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP367", "nome": "Geometria Analítica", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP368", "nome": "Redes de Computadores", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP369", "nome": "Teoria dos Grafos", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP370", "nome": "Probabilidade e Estatística", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP371", "nome": "Álgebra Linear", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP372", "nome": "Programação 2", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP373", "nome": "Programação 3", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP374", "nome": "Projeto e Análise de Algoritmos", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP376", "nome": "Teoria da Computação", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP378", "nome": "Sistemas Operacionais", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP379", "nome": "Compiladores", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP380", "nome": "Inteligência Artificial", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP381", "nome": "Computação Gráfica", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP382", "nome": "Projeto e Desenvolvimento de Sistemas", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 16, "obrigatoria": False},
+    {"codigo": "COMP386", "nome": "Metodologia de Pesquisa e Trabalho Individual", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+    {"codigo": "COMP387", "nome": "Noções de Direito", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},
+
+    # --- Disciplinas das ênfases ---
+    {"codigo": "COMP404", "nome": "Cálculo 3", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Computação Visual, Sistemas Inteligentes e Sistemas de Computação
+    {"codigo": "COMP389", "nome": "Conceitos de Linguagem de Programação", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas de Informação
+    {"codigo": "COMP390", "nome": "Aprendizagem de Máquina", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Computação Visual e Sistemas Inteligentes
+    {"codigo": "COMP391", "nome": "Sistemas Digitais", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas de Computação
+    {"codigo": "COMP392", "nome": "Sistemas Distribuídos", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas de Informação
+    {"codigo": "COMP393", "nome": "Redes Neurais e Aprendizado Profundo", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Computação Visual e Sistemas Inteligentes
+    # ATENÇÃO: no PPC o FPGA aparece com o código COMP393, o mesmo de Redes Neurais e Aprendizado
+    # Profundo (provável erro de digitação). Aqui foi usado COMP394 para manter os códigos únicos;
+    # confirme o código oficial no SIGAA.
+    {"codigo": "COMP394", "nome": "FPGA", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas de Computação
+    {"codigo": "COMP395", "nome": "Interação Homem-Máquina", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas de Informação
+    {"codigo": "COMP396", "nome": "Processamento Digital de Imagens", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Computação Visual
+    {"codigo": "COMP397", "nome": "Computação Evolucionária", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas Inteligentes
+    {"codigo": "COMP398", "nome": "Sistemas Embarcados", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas de Computação
+    {"codigo": "COMP399", "nome": "Gerência de Projeto", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas de Informação
+    {"codigo": "COMP400", "nome": "Visão Computacional", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Computação Visual
+    {"codigo": "COMP401", "nome": "Ciência de Dados", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas Inteligentes
+    {"codigo": "COMP402", "nome": "Microcontroladores e Aplicações", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas de Computação
+    {"codigo": "COMP403", "nome": "Segurança de Sistemas Computacionais", "grupo": "GRUPO 5", "natureza": "DOCENCIA", "creditos": 4, "obrigatoria": False},  # Sistemas de Informação
 ]
 
 
