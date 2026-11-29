@@ -7,7 +7,6 @@ import {
   buscarSemestres,
   analisarArquivoDiscentes,
   confirmarImportacao,
-  usandoDadosDeExemplo,
 } from '../services/importacao'
 
 const semestres = ref([])
@@ -214,14 +213,6 @@ onUnmounted(() => {
         Cadastre novos alunos a partir do arquivo CSV exportado do SIGAA.
       </p>
     </div>
-
-    <p
-      v-if="usandoDadosDeExemplo"
-      class="mb-6 px-4 py-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm"
-    >
-      <strong>Dados de exemplo:</strong> as rotas de importação do back-end ainda não estão na dev.
-      A análise e o cadastro mostram alunos fictícios, e nada é gravado.
-    </p>
 
     <!-- ===== Conclusão (depois de confirmar) ===== -->
     <ConclusaoImportacao
