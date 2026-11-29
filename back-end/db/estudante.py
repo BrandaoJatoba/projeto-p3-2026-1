@@ -233,6 +233,8 @@ def criar_estudante_com_marcos(
     eh_bolsista: bool = False,
     prazo_conclusao_sigaa: Optional[date] = None,
     email: Optional[str] = None,
+    status_atual: StatusEstudanteEnum = StatusEstudanteEnum.ATIVO,
+
 ) -> models.Estudante:
     """
     Cria, em UMA única transação, o estudante, seus vínculos de orientação (N:N)
@@ -246,7 +248,7 @@ def criar_estudante_com_marcos(
             matricula=matricula,
             nome_discente=nome_discente,
             id_semestre=semestre.id_semestre,
-            status_atual=StatusEstudanteEnum.ATIVO,
+            status_atual=status_atual,   # antes: StatusEstudanteEnum.ATIVO
             eh_bolsista=eh_bolsista,
             prazo_conclusao_sigaa=prazo_conclusao_sigaa,
             email=email,

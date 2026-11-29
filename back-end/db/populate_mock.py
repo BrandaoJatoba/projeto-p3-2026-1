@@ -41,13 +41,41 @@ SUSPENSOES = [
     ("Paralisação Institucional (mock)", "2026.1", date(2026, 5, 4), date(2026, 5, 15), 11),
 ]
 
+# Corpo docente do PPGI (fonte: portal SIGAA/UFAL, 29/11/2026).
+# ATENÇÃO: os cenários de ESTUDANTES referenciam professores pelo ÍNDICE desta
+# lista ("prof", "coorientadores" e "supervisor" usam 0..5). Se reordenar a
+# lista, revise esses índices.
 PROFESSORES = [
-    ("Alan Turing", "alan.turing@ic.ufal.br"),
-    ("Ada Lovelace", "ada.lovelace@ic.ufal.br"),
-    ("Donald Knuth", "donald.knuth@ic.ufal.br"),
-    ("Grace Hopper", "grace.hopper@ic.ufal.br"),
-    ("Edsger Dijkstra", "edsger.dijkstra@ic.ufal.br"),
-    ("Barbara Liskov", "barbara.liskov@ic.ufal.br"),
+    ("Alan Pedro da Silva", "alanpedro@ic.ufal.br"),
+    ("Alvaro Alvares de Carvalho Cesar Sobrinho", "alvaro.alvares86@gmail.com"),
+    ("Andre Luiz Lins de Aquino", "alla@ic.ufal.br"),
+    ("Andre Magno Costa de Araujo", "andre.araujo@penedo.ufal.br"),
+    ("Aydano Pamponet Machado", "aydano.machado@ic.ufal.br"),
+    ("Baldoino Fonseca dos Santos Neto", "baldoino@ic.ufal.br"),
+    ("Bruno Almeida Pimentel", "brunopimentel@ic.ufal.br"),
+    ("Bruno Costa e Silva Nogueira", "bruno@ic.ufal.br"),
+    ("Diego Dermeval Medeiros da Cunha Matos", "diego.matos@famed.ufal.br"),
+    ("Erick de Andrade Barboza", "erick@ic.ufal.br"),
+    ("Evandro de Barros Costa", "evandro@ic.ufal.br"),
+    ("Fabiane da Silva Queiroz", "fabiane.queiroz@ceca.ufal.br"),
+    ("Fabio Jose Coutinho da Silva", "fabio@ic.ufal.br"),
+    ("Glauber Rodrigues Leite", "glauber@ic.ufal.br"),
+    ("Gustavo Henrique Ferreira de Miranda Oliveira", "gustavo.oliveira@penedo.ufal.br"),
+    ("Icaro Bezerra Queiroz de Araujo", "icaro@ic.ufal.br"),
+    ("Ig Ibert Bittencourt Santana Pinto", "ig.ibert@ic.ufal.br"),
+    ("Leandro Dias da Silva", "leandrodias@ic.ufal.br"),
+    ("Lucas Benevides Viana de Amorim", "lucas@ic.ufal.br"),
+    ("Marcelo Costa Oliveira", "oliveiramc@ic.ufal.br"),
+    ("Marcio de Medeiros Ribeiro", "marcio@ic.ufal.br"),
+    ("Mauricio Beltrao de Rossiter Correa", "mauricio@ic.ufal.br"),
+    ("Rafael de Amorim Silva", "rafael@ic.ufal.br"),
+    ("Ranilson Oscar Araujo Paiva", "ranilsonpaiva@ic.ufal.br"),
+    ("Rian Gabriel Santos Pinheiro", "rian@ic.ufal.br"),
+    ("Rodrigo Gusmão de Carvalho Rocha", "rodrigo.rocha@ufape.edu.br"),
+    ("Thales Miranda de Almeida Vieira", "thales@ic.ufal.br"),
+    ("Thiago Damasceno Cordeiro", "thiago@ic.ufal.br"),
+    ("Tiago Figueiredo Vieira", "tvieira@ic.ufal.br"),
+    ("Xu Yang", "yang@ic.ufal.br"),
 ]
 
 # ==========================================================================

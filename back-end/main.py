@@ -1,3 +1,9 @@
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Carrega o back-end/.env antes de importar qualquer módulo que leia variáveis de ambiente.
+load_dotenv(Path(__file__).parent / ".env")
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from rotas import auth
@@ -18,7 +24,10 @@ from rotas import (
     qualificacao, 
     dissertacao, 
     aptidao, 
-    historicodisciplina
+    historicodisciplina,
+    alerta,
+    historico_alerta,
+    importacao,
                    )
 
 app = FastAPI(title="API PPGI")
@@ -34,7 +43,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 # diz ao FastAPI que a função abaixo é responsável por tratar as
 # requisições que vão para: o path / usando uma operação get
@@ -61,6 +69,9 @@ app.include_router(qualificacao.router)
 app.include_router(dissertacao.router)
 app.include_router(aptidao.router)
 app.include_router(historicodisciplina.router)
+app.include_router(alerta.router)
+app.include_router(historico_alerta.router)
+app.include_router(importacao.router)
 
 
 

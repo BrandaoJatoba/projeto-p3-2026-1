@@ -133,6 +133,8 @@ class HistoricoAlertaEnviadoResponse(BaseModel):
     destinatario_email: str
     emails_cc: Optional[str] = None
     status_envio: enumStatus.StatusEnvioAlerta
+    assunto: Optional[str] = None
+    corpo_mensagem: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -143,6 +145,144 @@ class HistoricoAlertaPaginado(BaseModel):
     limit: int
     itens: List[HistoricoAlertaEnviadoResponse]
 
+
+class HistoricoAlertaDetalhado(HistoricoAlertaEnviadoResponse):
+    """Registro do histórico enriquecido para a tela de auditoria."""
+    nome_discente: str
+    matricula: str
+    nome_prazo: str
+
+
+class HistoricoAlertaDetalhadoPaginado(BaseModel):
+    total: int
+    skip: int
+    limit: int
+    itens: List[HistoricoAlertaDetalhado]
+
+
+# ==========================================
+# SCHEMAS DE DISPARO DE ALERTAS
+# ==========================================
+
+class AjusteCcDisparo(BaseModel):
+    """Ajustes opcionais da Secretaria nos destinatários em cópia (CC)."""
+    cc_adicionais: Optional[List[EmailStr]] = Field(
+        None, description="E-mails extras em cópia, além dos orientadores."
+    )
+    ignorar_cc_ids: Optional[List[int]] = Field(
+        None,
+        description="id_professor dos orientadores/coorientadores que NÃO vão em cópia.",
+    )
+
+
+class DisparoIndividualRequest(AjusteCcDisparo):
+    id_estudante: int = Field(..., gt=0)
+    id_gatilho: int = Field(..., gt=0)
+    assunto: str = Field(..., min_length=1, max_length=255)
+    corpo_mensagem: str = Field(..., min_length=1)
+    email_destino: Optional[EmailStr] = Field(
+        None, description="Sobrescreve o e-mail do discente (padrão: Estudante.email)."
+    )
+
+
+class ItemDisparoLote(AjusteCcDisparo):
+    id_estudante: int = Field(..., gt=0)
+    id_gatilho: int = Field(..., gt=0)
+    assunto: Optional[str] = Field(None, max_length=255)
+    corpo_mensagem: Optional[str] = None
+
+
+class DisparoLoteRequest(BaseModel):
+    itens: List[ItemDisparoLote] = Field(..., min_length=1)
+    template_global_override: Optional[str] = Field(
+        None,
+        description=(
+            "Texto usado no lugar do template do gatilho para os itens que não "
+            "trazem assunto/corpo próprios."
+        ),
+    )
+
+
+class ItemDisparoRecusado(BaseModel):
+    id_estudante: int
+    id_gatilho: int
+    motivo: str
+
+
+class DisparoLoteResponse(BaseModel):
+    status: str = "PROCESSANDO"
+    itens_aceitos: int
+    recusados: List[ItemDisparoRecusado]
+
+
+# ==========================================
+# SCHEMAS DO MOTOR DE ALERTAS (PENDENTES)
+# ==========================================
+
+class OrientadorAlerta(BaseModel):
+    id_professor: int
+    nome_professor: str
+    email: Optional[str] = None
+    tipo_orientacao: str
+
+
+class AlertaPendenteResponse(BaseModel):
+    id_estudante: int
+    nome_discente: str
+    matricula: str
+    email: str
+    eh_bolsista: bool
+    id_gatilho: int
+    dias_antecedencia: int
+    id_tipo_prazo: int
+    codigo_prazo: str
+    nome_prazo: str
+    data_limite: date
+    dias_restantes: int
+    urgencia: str  # CRITICO | ATENCAO | PREVENTIVO
+    orientadores: List[OrientadorAlerta]
+    orientador_sem_email: bool
+
+# ==========================================
+# SCHEMAS DE MINUTAS DE E-MAIL
+# ==========================================
+
+class MinutaItemRequest(BaseModel):
+    """Um alerta pendente selecionado na tela (par aluno + gatilho)."""
+    id_estudante: int = Field(..., gt=0)
+    id_gatilho: int = Field(..., gt=0)
+
+
+class MinutaPreviewRequest(BaseModel):
+    itens: List[MinutaItemRequest] = Field(..., min_length=1)
+    template_customizado: Optional[str] = Field(
+        None,
+        description="Texto para testar no lugar do template do gatilho (vale para todos os itens).",
+    )
+
+
+class MinutaResponse(BaseModel):
+    id_estudante: int
+    id_gatilho: int
+    nome_discente: str
+    destinatario: Optional[str] = None
+    cc: List[str]
+    assunto: str
+    corpo: str
+    avisos: List[str]
+    destinatarios_cc: List[OrientadorAlerta] = []
+    corpo_html: str
+
+class MinutaIgnorada(BaseModel):
+    id_estudante: int
+    id_gatilho: int
+    motivo: str
+
+
+class MinutaPreviewResponse(BaseModel):
+    minutas: List[MinutaResponse]
+    ignorados: List[MinutaIgnorada]
+    
 # ==========================================
 # SCHEMAS DE DISCIPLINA
 # ==========================================
@@ -700,3 +840,58 @@ class StatusDefesaResponse(BaseModel):
     detalhe_creditos: DetalheCreditos
     requisitos: RequisitosDefesa
     pendencias_detalhadas: List[str]
+
+# ==========================================
+# SCHEMAS DE IMPORTAÇÃO DE DISCENTES (SIGAA / CSV)
+# ==========================================
+
+class DiscenteImportacaoNovo(BaseModel):
+    """Linha válida do CSV, apta para cadastro."""
+    linha: int = Field(..., description="Número da linha no arquivo (cabeçalho = 1)")
+    matricula: str = Field(..., min_length=1, max_length=20)
+    nome: str = Field(..., min_length=1, max_length=100)
+    status_atual: enumStatus.StatusEstudanteEnum
+
+
+class DiscenteImportacaoJaCadastrado(BaseModel):
+    """Matrícula do CSV que já existe no sistema (somente conferência)."""
+    linha: int
+    matricula: str
+    nome_csv: str
+    nome_sistema: str
+    status_csv: enumStatus.StatusEstudanteEnum
+
+
+class DiscenteImportacaoErro(BaseModel):
+    """Linha rejeitada. matricula/nome podem ser None se a própria linha não os trouxe."""
+    linha: int
+    matricula: Optional[str] = None
+    nome: Optional[str] = None
+    motivo_erro: str
+
+
+class ImportacaoDiscentePreviewResponse(BaseModel):
+    codificacao_detectada: str
+    delimitador_detectado: str
+    total_linhas_lidas: int
+    total_novos: int
+    total_ja_cadastrados: int
+    total_com_erro: int
+    novos: List[DiscenteImportacaoNovo]
+    ja_cadastrados: List[DiscenteImportacaoJaCadastrado]
+    com_erro: List[DiscenteImportacaoErro]
+
+class ImportacaoConfirmarRequest(BaseModel):
+    id_semestre: int
+    itens: List[DiscenteImportacaoNovo]
+
+
+class ErroExecucaoImportacao(BaseModel):
+    matricula: str
+    motivo_erro: str
+
+
+class ImportacaoConfirmarResponse(BaseModel):
+    inseridos: int
+    ignorados_ja_existentes: int
+    erros_execucao: List[ErroExecucaoImportacao]
