@@ -1,6 +1,7 @@
 // Funções da tela de importação de discentes (arquivo CSV do SIGAA).
-// - GET  /configuracoes/semestres                → semestres letivos (período de ingresso)
-// - POST /importacao/discentes-basico/preview    → analisa o arquivo (não grava nada)
+// - GET  /configuracoes/semestres                  → semestres letivos (período de ingresso)
+// - POST /importacao/discentes-basico/preview      → analisa o arquivo (não grava nada)
+// - POST /importacao/discentes-basico/confirmar    → cadastra os novos aprovados
 import { useAuthStore } from '../stores/auth'
 
 const api = 'http://localhost:8000'
@@ -36,7 +37,7 @@ export async function buscarSemestres() {
 }
 
 // Manda o arquivo e o semestre para o back analisar. Nada é gravado no banco nesta etapa.
-// Devolve as listas novos, ja_cadastrados e com_erro (e os totais).
+// Devolve os totais e as listas novos, ja_cadastrados e com_erro.
 export async function analisarArquivoDiscentes(arquivo, idSemestre) {
   // FormData = o "pacote" do multipart/form-data, que leva o arquivo e os campos juntos.
   const pacote = new FormData()
@@ -75,4 +76,46 @@ export async function analisarArquivoDiscentes(arquivo, idSemestre) {
     )
   }
   throw new Error(detalhe || 'Não foi possível analisar o arquivo. Tente de novo em instantes.')
+}
+
+// Cadastra os novos aprovados na pré-visualização.
+// O back confere de novo cada matrícula antes de gravar: quem já existir é ignorado (nunca duplica),
+// então tentar de novo depois de um erro de conexão é seguro.
+// Devolve { inseridos, ignorados_ja_existentes, erros_execucao: [{ matricula, motivo_erro }] }.
+export async function confirmarImportacao(idSemestre, novos) {
+  const itens = novos.map(({ linha, matricula, nome, status_atual }) => ({
+    linha,
+    matricula,
+    nome,
+    status_atual,
+  }))
+
+  let resposta
+  try {
+    resposta = await fetch(`${api}/importacao/discentes-basico/confirmar`, {
+      method: 'POST',
+      headers: { ...cabecalho(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id_semestre: Number(idSemestre), itens }),
+    })
+  } catch {
+    throw new Error(
+      'Não foi possível conectar ao servidor. Pode tentar de novo: quem já tiver sido cadastrado é ignorado.',
+    )
+  }
+
+  if (resposta.ok) return resposta.json()
+
+  const detalhe = await lerDetalhe(resposta)
+  if (resposta.status === 401) throw new Error('Sua sessão expirou. Saia e entre de novo.')
+  if (resposta.status === 403) throw new Error('Você não tem permissão para importar discentes.')
+  if (resposta.status === 404) {
+    if (!detalhe || detalhe === 'Not Found') {
+      throw new Error('O cadastro em lote ainda não está disponível no servidor.')
+    }
+    throw new Error(detalhe) // ex.: semestre não encontrado
+  }
+  if (resposta.status === 422) {
+    throw new Error(detalhe || 'Os dados enviados não foram aceitos pelo servidor.')
+  }
+  throw new Error(detalhe || 'Não foi possível concluir o cadastro. Tente de novo em instantes.')
 }

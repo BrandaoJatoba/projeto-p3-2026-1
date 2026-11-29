@@ -1,7 +1,13 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
-import { buscarSemestres, analisarArquivoDiscentes } from '../services/importacao'
+import PreviaImportacao from '../components/importacao/PreviaImportacao.vue'
+import ConclusaoImportacao from '../components/importacao/ConclusaoImportacao.vue'
+import {
+  buscarSemestres,
+  analisarArquivoDiscentes,
+  confirmarImportacao,
+} from '../services/importacao'
 
 const semestres = ref([])
 const carregandoSemestres = ref(true)
@@ -15,7 +21,11 @@ const campoArquivo = ref(null)
 
 const analisando = ref(false)
 const erroAnalise = ref('')
-const resultado = ref(null)
+const resultado = ref(null) // resposta da análise; quando existe, a tela mostra a pré-visualização
+
+const confirmando = ref(false)
+const erroConfirmacao = ref('')
+const conclusao = ref(null) // resposta do confirmar; quando existe, a tela mostra a conclusão
 
 // ---------- Semestres ----------
 
@@ -76,6 +86,8 @@ function ehCsv(arquivoEscolhido) {
 function limparResultado() {
   resultado.value = null
   erroAnalise.value = ''
+  conclusao.value = null
+  erroConfirmacao.value = ''
 }
 
 // Usado tanto pelo clique (seletor do sistema) quanto pelo arrastar e soltar.
@@ -158,21 +170,28 @@ async function analisar() {
   }
 }
 
-// O back devolve as listas; se vierem só os totais, usa os totais.
-function quantidade(lista, total) {
-  if (Array.isArray(lista)) return lista.length
-  return Number(total) || 0
+// ---------- Confirmação ----------
+
+async function confirmar() {
+  const novos = resultado.value?.novos || []
+  if (confirmando.value || novos.length === 0) return
+  confirmando.value = true
+  erroConfirmacao.value = ''
+  try {
+    conclusao.value = await confirmarImportacao(idSemestre.value, novos)
+  } catch (e) {
+    erroConfirmacao.value = e?.message || 'Não foi possível concluir o cadastro.'
+  } finally {
+    confirmando.value = false
+  }
 }
 
-const resumo = computed(() => {
-  const r = resultado.value
-  if (!r) return null
-  return {
-    novos: quantidade(r.novos, r.total_novos),
-    jaCadastrados: quantidade(r.ja_cadastrados, r.total_ja_cadastrados),
-    comErro: quantidade(r.com_erro, r.total_com_erro),
-  }
-})
+// "Cancelar / Novo envio" e "Nova importação": volta para o formulário, mantendo o semestre.
+function novoEnvio() {
+  limparResultado()
+  arquivo.value = null
+  erroArquivo.value = ''
+}
 
 onMounted(() => {
   carregarSemestres()
@@ -195,8 +214,40 @@ onUnmounted(() => {
       </p>
     </div>
 
-    <section class="flex flex-col gap-8 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-      <!-- ===== 1. Período de ingresso ===== -->
+    <!-- ===== Conclusão (depois de confirmar) ===== -->
+    <ConclusaoImportacao
+      v-if="conclusao"
+      :conclusao="conclusao"
+      :semestre="semestreEscolhido"
+      :erros-do-arquivo="resultado?.com_erro || []"
+      @nova-importacao="novoEnvio"
+    />
+
+    <!-- ===== Pré-visualização (depois da análise) ===== -->
+    <template v-else-if="resultado">
+      <p
+        v-if="erroConfirmacao"
+        class="mb-6 px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm"
+        role="alert"
+      >
+        {{ erroConfirmacao }}
+      </p>
+      <PreviaImportacao
+        :resultado="resultado"
+        :semestre="semestreEscolhido"
+        :nome-arquivo="arquivo?.name || ''"
+        :confirmando="confirmando"
+        @novo-envio="novoEnvio"
+        @confirmar="confirmar"
+      />
+    </template>
+
+    <!-- ===== Formulário de envio ===== -->
+    <section
+      v-else
+      class="flex flex-col gap-8 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm"
+    >
+      <!-- 1. Período de ingresso -->
       <div class="flex flex-col gap-2">
         <label for="importacao-semestre" class="text-sm font-semibold text-gray-900">
           1. Período de ingresso <span class="text-rose-600">*</span>
@@ -258,7 +309,7 @@ onUnmounted(() => {
         </p>
       </div>
 
-      <!-- ===== 2. Arquivo CSV ===== -->
+      <!-- 2. Arquivo CSV -->
       <div class="flex flex-col gap-2">
         <p class="text-sm font-semibold text-gray-900">
           2. Arquivo CSV <span class="text-rose-600">*</span>
@@ -366,7 +417,7 @@ onUnmounted(() => {
         <p v-if="erroArquivo" class="text-sm text-rose-600">{{ erroArquivo }}</p>
       </div>
 
-      <!-- ===== Analisar ===== -->
+      <!-- Analisar -->
       <div class="flex flex-wrap items-center gap-4 pt-6 border-t border-gray-200">
         <button
           type="button"
@@ -406,44 +457,6 @@ onUnmounted(() => {
       >
         {{ erroAnalise }}
       </p>
-
-      <!-- Resumo da análise (nada foi gravado ainda) -->
-      <div
-        v-if="resumo"
-        class="flex flex-col gap-4 px-5 py-4 rounded-xl border border-emerald-200 bg-emerald-50"
-        role="status"
-      >
-        <p class="text-sm font-semibold text-emerald-900">
-          Arquivo analisado. Nada foi gravado no sistema ainda.
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <!-- whitespace-nowrap: o rótulo nunca quebra em duas linhas -->
-          <div class="p-4 rounded-lg bg-white border border-emerald-100">
-            <p
-              class="text-xs font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap"
-            >
-              Novos
-            </p>
-            <p class="text-2xl font-extrabold text-gray-900">{{ resumo.novos }}</p>
-          </div>
-          <div class="p-4 rounded-lg bg-white border border-emerald-100">
-            <p
-              class="text-xs font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap"
-            >
-              Já cadastrados
-            </p>
-            <p class="text-2xl font-extrabold text-gray-900">{{ resumo.jaCadastrados }}</p>
-          </div>
-          <div class="p-4 rounded-lg bg-white border border-emerald-100">
-            <p
-              class="text-xs font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap"
-            >
-              Com erro
-            </p>
-            <p class="text-2xl font-extrabold text-gray-900">{{ resumo.comErro }}</p>
-          </div>
-        </div>
-      </div>
     </section>
   </DefaultLayout>
 </template>
