@@ -2,8 +2,18 @@
 // - GET  /configuracoes/semestres                → semestres letivos (período de ingresso)
 // - POST /importacao/discentes-basico/preview    → analisa o arquivo (não grava nada)
 import { useAuthStore } from '../stores/auth'
+import { previaImportacaoMock } from '../mocks/importacaoMock'
 
 const api = 'http://localhost:8000'
+
+// TEMPORÁRIO: enquanto for true, a análise devolve os dados de exemplo (mocks/importacaoMock.js),
+// porque a rota da PAP-36 ainda não existe. Quando ela chegar, apagar esta linha e o mock.
+export const usandoDadosDeExemplo = true
+
+// Simula o tempo de resposta do servidor, para a tela mostrar "Analisando...".
+function esperar(milissegundos) {
+  return new Promise((resolver) => setTimeout(resolver, milissegundos))
+}
 
 function cabecalho() {
   const authStore = useAuthStore()
@@ -36,8 +46,13 @@ export async function buscarSemestres() {
 }
 
 // Manda o arquivo e o semestre para o back analisar. Nada é gravado no banco nesta etapa.
-// Devolve as listas novos, ja_cadastrados e com_erro (e os totais).
+// Devolve os totais e as listas novos, ja_cadastrados e com_erro.
 export async function analisarArquivoDiscentes(arquivo, idSemestre) {
+  if (usandoDadosDeExemplo) {
+    await esperar(600)
+    return structuredClone(previaImportacaoMock)
+  }
+
   // FormData = o "pacote" do multipart/form-data, que leva o arquivo e os campos juntos.
   const pacote = new FormData()
   pacote.append('arquivo', arquivo)

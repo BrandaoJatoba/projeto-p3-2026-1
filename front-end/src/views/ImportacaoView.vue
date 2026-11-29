@@ -1,7 +1,12 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
-import { buscarSemestres, analisarArquivoDiscentes } from '../services/importacao'
+import PreviaImportacao from '../components/importacao/PreviaImportacao.vue'
+import {
+  buscarSemestres,
+  analisarArquivoDiscentes,
+  usandoDadosDeExemplo,
+} from '../services/importacao'
 
 const semestres = ref([])
 const carregandoSemestres = ref(true)
@@ -15,7 +20,7 @@ const campoArquivo = ref(null)
 
 const analisando = ref(false)
 const erroAnalise = ref('')
-const resultado = ref(null)
+const resultado = ref(null) // resposta da análise; quando existe, a tela mostra a pré-visualização
 
 // ---------- Semestres ----------
 
@@ -158,21 +163,12 @@ async function analisar() {
   }
 }
 
-// O back devolve as listas; se vierem só os totais, usa os totais.
-function quantidade(lista, total) {
-  if (Array.isArray(lista)) return lista.length
-  return Number(total) || 0
+// "Cancelar / Novo envio": volta para o formulário, mantendo o semestre escolhido.
+function novoEnvio() {
+  limparResultado()
+  arquivo.value = null
+  erroArquivo.value = ''
 }
-
-const resumo = computed(() => {
-  const r = resultado.value
-  if (!r) return null
-  return {
-    novos: quantidade(r.novos, r.total_novos),
-    jaCadastrados: quantidade(r.ja_cadastrados, r.total_ja_cadastrados),
-    comErro: quantidade(r.com_erro, r.total_com_erro),
-  }
-})
 
 onMounted(() => {
   carregarSemestres()
@@ -195,8 +191,29 @@ onUnmounted(() => {
       </p>
     </div>
 
-    <section class="flex flex-col gap-8 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-      <!-- ===== 1. Período de ingresso ===== -->
+    <p
+      v-if="usandoDadosDeExemplo"
+      class="mb-6 px-4 py-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm"
+    >
+      <strong>Dados de exemplo:</strong> a rota de análise do back-end ainda não está pronta. Ao
+      clicar em "Analisar arquivo", a tela mostra alunos fictícios.
+    </p>
+
+    <!-- ===== Pré-visualização (depois da análise) ===== -->
+    <PreviaImportacao
+      v-if="resultado"
+      :resultado="resultado"
+      :semestre="semestreEscolhido"
+      :nome-arquivo="arquivo?.name || ''"
+      @novo-envio="novoEnvio"
+    />
+
+    <!-- ===== Formulário de envio ===== -->
+    <section
+      v-else
+      class="flex flex-col gap-8 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm"
+    >
+      <!-- 1. Período de ingresso -->
       <div class="flex flex-col gap-2">
         <label for="importacao-semestre" class="text-sm font-semibold text-gray-900">
           1. Período de ingresso <span class="text-rose-600">*</span>
@@ -258,7 +275,7 @@ onUnmounted(() => {
         </p>
       </div>
 
-      <!-- ===== 2. Arquivo CSV ===== -->
+      <!-- 2. Arquivo CSV -->
       <div class="flex flex-col gap-2">
         <p class="text-sm font-semibold text-gray-900">
           2. Arquivo CSV <span class="text-rose-600">*</span>
@@ -366,7 +383,7 @@ onUnmounted(() => {
         <p v-if="erroArquivo" class="text-sm text-rose-600">{{ erroArquivo }}</p>
       </div>
 
-      <!-- ===== Analisar ===== -->
+      <!-- Analisar -->
       <div class="flex flex-wrap items-center gap-4 pt-6 border-t border-gray-200">
         <button
           type="button"
@@ -406,33 +423,6 @@ onUnmounted(() => {
       >
         {{ erroAnalise }}
       </p>
-
-      <!-- Resumo da análise (nada foi gravado ainda) -->
-      <div
-        v-if="resumo"
-        class="flex flex-col gap-4 px-5 py-4 rounded-xl border border-emerald-200 bg-emerald-50"
-        role="status"
-      >
-        <p class="text-sm font-semibold text-emerald-900">
-          Arquivo analisado. Nada foi gravado no sistema ainda.
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="p-4 rounded-lg bg-white border border-emerald-100">
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Novos</p>
-            <p class="text-2xl font-extrabold text-gray-900">{{ resumo.novos }}</p>
-          </div>
-          <div class="p-4 rounded-lg bg-white border border-emerald-100">
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
-              Já cadastrados
-            </p>
-            <p class="text-2xl font-extrabold text-gray-900">{{ resumo.jaCadastrados }}</p>
-          </div>
-          <div class="p-4 rounded-lg bg-white border border-emerald-100">
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Com erro</p>
-            <p class="text-2xl font-extrabold text-gray-900">{{ resumo.comErro }}</p>
-          </div>
-        </div>
-      </div>
     </section>
   </DefaultLayout>
 </template>
