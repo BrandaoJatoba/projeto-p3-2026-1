@@ -2,9 +2,11 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import PreviaImportacao from '../components/importacao/PreviaImportacao.vue'
+import ConclusaoImportacao from '../components/importacao/ConclusaoImportacao.vue'
 import {
   buscarSemestres,
   analisarArquivoDiscentes,
+  confirmarImportacao,
   usandoDadosDeExemplo,
 } from '../services/importacao'
 
@@ -21,6 +23,10 @@ const campoArquivo = ref(null)
 const analisando = ref(false)
 const erroAnalise = ref('')
 const resultado = ref(null) // resposta da análise; quando existe, a tela mostra a pré-visualização
+
+const confirmando = ref(false)
+const erroConfirmacao = ref('')
+const conclusao = ref(null) // resposta do confirmar; quando existe, a tela mostra a conclusão
 
 // ---------- Semestres ----------
 
@@ -81,6 +87,8 @@ function ehCsv(arquivoEscolhido) {
 function limparResultado() {
   resultado.value = null
   erroAnalise.value = ''
+  conclusao.value = null
+  erroConfirmacao.value = ''
 }
 
 // Usado tanto pelo clique (seletor do sistema) quanto pelo arrastar e soltar.
@@ -163,7 +171,23 @@ async function analisar() {
   }
 }
 
-// "Cancelar / Novo envio": volta para o formulário, mantendo o semestre escolhido.
+// ---------- Confirmação ----------
+
+async function confirmar() {
+  const novos = resultado.value?.novos || []
+  if (confirmando.value || novos.length === 0) return
+  confirmando.value = true
+  erroConfirmacao.value = ''
+  try {
+    conclusao.value = await confirmarImportacao(idSemestre.value, novos)
+  } catch (e) {
+    erroConfirmacao.value = e?.message || 'Não foi possível concluir o cadastro.'
+  } finally {
+    confirmando.value = false
+  }
+}
+
+// "Cancelar / Novo envio" e "Nova importação": volta para o formulário, mantendo o semestre.
 function novoEnvio() {
   limparResultado()
   arquivo.value = null
@@ -195,18 +219,37 @@ onUnmounted(() => {
       v-if="usandoDadosDeExemplo"
       class="mb-6 px-4 py-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm"
     >
-      <strong>Dados de exemplo:</strong> a rota de análise do back-end ainda não está pronta. Ao
-      clicar em "Analisar arquivo", a tela mostra alunos fictícios.
+      <strong>Dados de exemplo:</strong> as rotas de importação do back-end ainda não estão na dev.
+      A análise e o cadastro mostram alunos fictícios, e nada é gravado.
     </p>
 
-    <!-- ===== Pré-visualização (depois da análise) ===== -->
-    <PreviaImportacao
-      v-if="resultado"
-      :resultado="resultado"
+    <!-- ===== Conclusão (depois de confirmar) ===== -->
+    <ConclusaoImportacao
+      v-if="conclusao"
+      :conclusao="conclusao"
       :semestre="semestreEscolhido"
-      :nome-arquivo="arquivo?.name || ''"
-      @novo-envio="novoEnvio"
+      :erros-do-arquivo="resultado?.com_erro || []"
+      @nova-importacao="novoEnvio"
     />
+
+    <!-- ===== Pré-visualização (depois da análise) ===== -->
+    <template v-else-if="resultado">
+      <p
+        v-if="erroConfirmacao"
+        class="mb-6 px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm"
+        role="alert"
+      >
+        {{ erroConfirmacao }}
+      </p>
+      <PreviaImportacao
+        :resultado="resultado"
+        :semestre="semestreEscolhido"
+        :nome-arquivo="arquivo?.name || ''"
+        :confirmando="confirmando"
+        @novo-envio="novoEnvio"
+        @confirmar="confirmar"
+      />
+    </template>
 
     <!-- ===== Formulário de envio ===== -->
     <section

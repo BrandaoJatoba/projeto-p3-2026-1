@@ -1,7 +1,7 @@
-// TEMPORÁRIO: dados de exemplo no formato exato do back
-// (schemas.py → ImportacaoDiscentePreviewResponse), para montar a tela enquanto a rota
-// POST /importacao/discentes-basico/preview (PAP-36) não existe.
-// Apagar este arquivo (e a pasta mocks) quando a rota chegar.
+// TEMPORÁRIO: dados de exemplo no formato exato do back, para montar a tela enquanto as rotas
+// de importação (PAP-36) não estão na dev. Apagar este arquivo (e a pasta mocks) quando chegarem.
+
+// Formato de schemas.py → ImportacaoDiscentePreviewResponse
 export const previaImportacaoMock = {
   codificacao_detectada: 'latin-1',
   delimitador_detectado: ';',
@@ -46,4 +46,22 @@ export const previaImportacaoMock = {
       motivo_erro: 'Matrícula repetida no arquivo (já aparece na linha 3).',
     },
   ],
+}
+
+// Formato de schemas.py → ImportacaoConfirmarResponse.
+// "Cadastra" todos menos o último, que vira um erro de exemplo (para dar para ver tudo na tela).
+export function criarConfirmacaoMock(itens) {
+  const ultimo = itens[itens.length - 1]
+  return {
+    inseridos: Math.max(itens.length - 1, 0),
+    ignorados_ja_existentes: 0,
+    erros_execucao: ultimo
+      ? [
+          {
+            matricula: ultimo.matricula,
+            motivo_erro: 'Falha ao cadastrar: erro de exemplo (dados fictícios).',
+          },
+        ]
+      : [],
+  }
 }

@@ -1,16 +1,18 @@
 // Funções da tela de importação de discentes (arquivo CSV do SIGAA).
-// - GET  /configuracoes/semestres                → semestres letivos (período de ingresso)
-// - POST /importacao/discentes-basico/preview    → analisa o arquivo (não grava nada)
+// - GET  /configuracoes/semestres                  → semestres letivos (período de ingresso)
+// - POST /importacao/discentes-basico/preview      → analisa o arquivo (não grava nada)
+// - POST /importacao/discentes-basico/confirmar    → cadastra os novos aprovados
 import { useAuthStore } from '../stores/auth'
-import { previaImportacaoMock } from '../mocks/importacaoMock'
+import { previaImportacaoMock, criarConfirmacaoMock } from '../mocks/importacaoMock'
 
 const api = 'http://localhost:8000'
 
-// TEMPORÁRIO: enquanto for true, a análise devolve os dados de exemplo (mocks/importacaoMock.js),
-// porque a rota da PAP-36 ainda não existe. Quando ela chegar, apagar esta linha e o mock.
+// TEMPORÁRIO: enquanto for true, a análise e a confirmação devolvem os dados de exemplo
+// (mocks/importacaoMock.js), porque as rotas da PAP-36 ainda não estão na dev.
+// Quando chegarem, apagar esta linha e o mock.
 export const usandoDadosDeExemplo = true
 
-// Simula o tempo de resposta do servidor, para a tela mostrar "Analisando...".
+// Simula o tempo de resposta do servidor, para a tela mostrar "Analisando..." e "Cadastrando...".
 function esperar(milissegundos) {
   return new Promise((resolver) => setTimeout(resolver, milissegundos))
 }
@@ -90,4 +92,51 @@ export async function analisarArquivoDiscentes(arquivo, idSemestre) {
     )
   }
   throw new Error(detalhe || 'Não foi possível analisar o arquivo. Tente de novo em instantes.')
+}
+
+// Cadastra os novos aprovados na pré-visualização.
+// O back confere de novo cada matrícula antes de gravar: quem já existir é ignorado (nunca duplica),
+// então tentar de novo depois de um erro de conexão é seguro.
+// Devolve { inseridos, ignorados_ja_existentes, erros_execucao: [{ matricula, motivo_erro }] }.
+export async function confirmarImportacao(idSemestre, novos) {
+  const itens = novos.map(({ linha, matricula, nome, status_atual }) => ({
+    linha,
+    matricula,
+    nome,
+    status_atual,
+  }))
+
+  if (usandoDadosDeExemplo) {
+    await esperar(900)
+    return criarConfirmacaoMock(itens)
+  }
+
+  let resposta
+  try {
+    resposta = await fetch(`${api}/importacao/discentes-basico/confirmar`, {
+      method: 'POST',
+      headers: { ...cabecalho(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id_semestre: Number(idSemestre), itens }),
+    })
+  } catch {
+    throw new Error(
+      'Não foi possível conectar ao servidor. Pode tentar de novo: quem já tiver sido cadastrado é ignorado.',
+    )
+  }
+
+  if (resposta.ok) return resposta.json()
+
+  const detalhe = await lerDetalhe(resposta)
+  if (resposta.status === 401) throw new Error('Sua sessão expirou. Saia e entre de novo.')
+  if (resposta.status === 403) throw new Error('Você não tem permissão para importar discentes.')
+  if (resposta.status === 404) {
+    if (!detalhe || detalhe === 'Not Found') {
+      throw new Error('O cadastro em lote ainda não está disponível no servidor.')
+    }
+    throw new Error(detalhe) // ex.: semestre não encontrado
+  }
+  if (resposta.status === 422) {
+    throw new Error(detalhe || 'Os dados enviados não foram aceitos pelo servidor.')
+  }
+  throw new Error(detalhe || 'Não foi possível concluir o cadastro. Tente de novo em instantes.')
 }
