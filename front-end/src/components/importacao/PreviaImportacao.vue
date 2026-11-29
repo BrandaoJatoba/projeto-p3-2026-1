@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import ListaErrosImportacao from './ListaErrosImportacao.vue'
 
 const props = defineProps({
   // Resposta do POST /importacao/discentes-basico/preview.
@@ -48,6 +49,11 @@ const abas = computed(() => [
 ])
 
 const abaAtiva = ref('novos')
+
+// Ex.: "erros-importacao-2026.1.csv"
+const nomeDownloadErros = computed(
+  () => `erros-importacao-${props.semestre?.codigo_semestre || 'semestre'}.csv`,
+)
 
 function nomeDoSeparador(delimitador) {
   if (delimitador === '\t') return 'tabulação'
@@ -157,7 +163,8 @@ function plural(quantidade, singular, pluralTexto) {
               >
                 <td class="px-6 py-3 text-gray-500">{{ aluno.linha }}</td>
                 <td class="px-4 py-3 text-gray-700 whitespace-nowrap">{{ aluno.matricula }}</td>
-                <td class="px-4 py-3 font-medium text-gray-900">{{ aluno.nome }}</td>
+                <!-- Largura mínima: o nome não quebra em várias linhas -->
+                <td class="px-4 py-3 font-medium text-gray-900 min-w-[200px]">{{ aluno.nome }}</td>
                 <td class="px-4 py-3">
                   <span
                     class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap"
@@ -199,8 +206,8 @@ function plural(quantidade, singular, pluralTexto) {
               >
                 <td class="px-6 py-3 text-gray-500">{{ aluno.linha }}</td>
                 <td class="px-4 py-3 text-gray-700 whitespace-nowrap">{{ aluno.matricula }}</td>
-                <td class="px-4 py-3 text-gray-900">{{ aluno.nome_csv }}</td>
-                <td class="px-6 py-3 text-gray-900">
+                <td class="px-4 py-3 text-gray-900 min-w-[200px]">{{ aluno.nome_csv }}</td>
+                <td class="px-6 py-3 text-gray-900 min-w-[200px]">
                   {{ aluno.nome_sistema }}
                   <p
                     v-if="aluno.nome_csv !== aluno.nome_sistema"
@@ -218,38 +225,10 @@ function plural(quantidade, singular, pluralTexto) {
       <!-- ===== Aba 3: Com erro ===== -->
       <template v-else>
         <p class="px-6 pt-4 text-sm text-gray-600">
-          Estes registros <strong>não serão cadastrados</strong>. Use esta lista para fazer o
-          cadastro manual depois.
+          Estes registros <strong>não serão cadastrados</strong>. Copie ou baixe a lista para fazer
+          o cadastro manual depois.
         </p>
-        <p v-if="comErro.length === 0" class="p-6 text-sm italic text-gray-500">
-          Nenhum registro com erro. 🎉
-        </p>
-        <div v-else class="overflow-x-auto mt-2">
-          <table class="w-full text-sm">
-            <thead class="bg-gray-50 text-left text-gray-700 whitespace-nowrap">
-              <tr>
-                <th class="px-6 py-3 font-semibold">Linha</th>
-                <th class="px-4 py-3 font-semibold">Matrícula</th>
-                <th class="px-4 py-3 font-semibold">Nome</th>
-                <th class="px-6 py-3 font-semibold">Motivo do erro</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="registro in comErro"
-                :key="`${registro.linha}-${registro.matricula}`"
-                class="border-t border-gray-200 align-middle"
-              >
-                <td class="px-6 py-3 text-gray-500">{{ registro.linha }}</td>
-                <td class="px-4 py-3 text-gray-700 whitespace-nowrap">
-                  {{ registro.matricula || '—' }}
-                </td>
-                <td class="px-4 py-3 text-gray-900">{{ registro.nome || '—' }}</td>
-                <td class="px-6 py-3 text-rose-700">{{ registro.motivo_erro }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <ListaErrosImportacao :erros="comErro" :nome-download="nomeDownloadErros" />
       </template>
     </div>
 
