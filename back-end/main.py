@@ -27,6 +27,7 @@ from rotas import (
     historicodisciplina,
     alerta,
     historico_alerta,
+    importacao,
                    )
 
 app = FastAPI(title="API PPGI")
@@ -42,7 +43,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 # diz ao FastAPI que a função abaixo é responsável por tratar as
 # requisições que vão para: o path / usando uma operação get
@@ -71,6 +71,7 @@ app.include_router(aptidao.router)
 app.include_router(historicodisciplina.router)
 app.include_router(alerta.router)
 app.include_router(historico_alerta.router)
+app.include_router(importacao.router)
 
 
 
