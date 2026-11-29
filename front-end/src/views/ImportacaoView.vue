@@ -417,18 +417,29 @@ onUnmounted(() => {
           Arquivo analisado. Nada foi gravado no sistema ainda.
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- whitespace-nowrap: o rótulo nunca quebra em duas linhas -->
           <div class="p-4 rounded-lg bg-white border border-emerald-100">
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Novos</p>
+            <p
+              class="text-xs font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap"
+            >
+              Novos
+            </p>
             <p class="text-2xl font-extrabold text-gray-900">{{ resumo.novos }}</p>
           </div>
           <div class="p-4 rounded-lg bg-white border border-emerald-100">
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <p
+              class="text-xs font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap"
+            >
               Já cadastrados
             </p>
             <p class="text-2xl font-extrabold text-gray-900">{{ resumo.jaCadastrados }}</p>
           </div>
           <div class="p-4 rounded-lg bg-white border border-emerald-100">
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Com erro</p>
+            <p
+              class="text-xs font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap"
+            >
+              Com erro
+            </p>
             <p class="text-2xl font-extrabold text-gray-900">{{ resumo.comErro }}</p>
           </div>
         </div>
