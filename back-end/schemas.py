@@ -880,3 +880,18 @@ class ImportacaoDiscentePreviewResponse(BaseModel):
     novos: List[DiscenteImportacaoNovo]
     ja_cadastrados: List[DiscenteImportacaoJaCadastrado]
     com_erro: List[DiscenteImportacaoErro]
+
+class ImportacaoConfirmarRequest(BaseModel):
+    id_semestre: int
+    itens: List[DiscenteImportacaoNovo]
+
+
+class ErroExecucaoImportacao(BaseModel):
+    matricula: str
+    motivo_erro: str
+
+
+class ImportacaoConfirmarResponse(BaseModel):
+    inseridos: int
+    ignorados_ja_existentes: int
+    erros_execucao: List[ErroExecucaoImportacao]
