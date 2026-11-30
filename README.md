@@ -717,9 +717,9 @@ Itens identificados na revisão do código, úteis como *good first issues*:
 
 | # | Ponto | Onde |
 | :-: | :-- | :-- |
-| 1 | `calcular_aptidao_defesa` usa `StatusDisciplina.DEFERIDO`, que **não existe** no enum (o valor é `APROVADO`) | `services/aptidao_service.py` |
+| 1 |  |  |
 | 2 | `creditos_integralizados` é lido em `aptidao_service` e `db/estudante.py`, mas **não existe** em `models.HistoricoDisciplina` (existe apenas na modelagem do documento) | `db/models.py` |
-| 3 | `deletar_submissao_artigo` filtra por `id_submissao`; o modelo usa `id_artigo` | `db/submissaoartigo.py` |
+| 3 |  |  |
 | 4 | `SECRET_KEY` e senhas iniciais estão fixas no código — **trocar antes do deploy** (usar variável de ambiente) | `security.py`, `init_database.py` |
 | 5 | Docstring de `calcular_prazos_iniciais` cita 18/24 meses, mas as constantes valem **17/23** | `academic_tracking_service.py` |
 | 6 | `alerta_scanner_service.py` tem trechos duplicados (funções definidas duas vezes) | `services/` |

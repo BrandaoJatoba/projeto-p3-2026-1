@@ -26,7 +26,7 @@ def processar_resultado_qualificacao(db: Session, id_qualificacao: int, resultad
     qualificacao.data_realizacao = data_base_calculo
 
     if resultado_normalizado == "APROVADO":
-        qualificacao.status_qualificacao = "CONCLUIDO"
+         qualificacao.status_qualificacao = enumStatus.StatusQualificacao.APROVADO.value
 
     elif resultado_normalizado == "REPROVADO":
         if qualificacao.tentativa == 1:

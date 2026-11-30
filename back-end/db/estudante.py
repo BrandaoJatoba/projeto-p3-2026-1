@@ -25,7 +25,7 @@ def obter_resumo_creditos_por_perfil(db_connection: Session, id_estudante: int =
         case(
             (
                 HistoricoDisciplina.status_disciplina == StatusDisciplina.APROVADO.value,
-                HistoricoDisciplina.creditos_integralizados,
+                Disciplina.creditos,
             ),
             else_=0,
         )

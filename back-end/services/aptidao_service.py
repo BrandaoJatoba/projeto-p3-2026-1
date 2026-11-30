@@ -13,7 +13,7 @@ def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaRespo
         Disciplina, HistoricoDisciplina.id_disciplina == Disciplina.id_disciplina
     ).filter(
         HistoricoDisciplina.id_estudante == id_estudante,
-        HistoricoDisciplina.status_disciplina == enumStatus.StatusDisciplina.DEFERIDO
+        HistoricoDisciplina.status_disciplina == enumStatus.StatusDisciplina.APROVADO
     ).all()
 
     cred_basicas = 0
@@ -24,20 +24,16 @@ def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaRespo
     qtd_obrigatorias_grupos_1_2_3 = 0
 
     for hist, disc in historico_aprovado:
-        # Agrupamento e soma de créditos baseados na nova estrutura de Enums
-        
-        # 1. Contabilização de Créditos por Natureza
+        creditos = disc.creditos
+
         if disc.natureza_disciplina == enumStatus.NaturezaDisciplina.BASICAS:
-            cred_basicas += hist.creditos_integralizados
-                
+            cred_basicas += creditos
         elif disc.natureza_disciplina == enumStatus.NaturezaDisciplina.ELETIVAS:
-            cred_eletivas += hist.creditos_integralizados
-                
+            cred_eletivas += creditos
         elif disc.natureza_disciplina == enumStatus.NaturezaDisciplina.TOPICOS_ESPECIAIS:
-            cred_topicos += hist.creditos_integralizados
-                
+            cred_topicos += creditos
         elif disc.natureza_disciplina == enumStatus.NaturezaDisciplina.ESTUDO_DIRIGIDO:
-            cred_estudo += hist.creditos_integralizados
+            cred_estudo += creditos
             
         # 2. Verificação de Disciplinas Obrigatórias (Independente da Natureza)
         if getattr(disc, 'eh_obrigatoria', False):

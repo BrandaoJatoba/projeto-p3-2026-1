@@ -45,8 +45,8 @@ def atualizar_submissao_artigo(
     db.refresh(submissao_artigo)
     return submissao_artigo
 
-def deletar_submissao_artigo(db: Session, id_submissao: int) -> bool:
-    submissao_artigo = db.query(models.SubmissaoArtigo).filter(models.SubmissaoArtigo.id_submissao == id_submissao).first()
+def deletar_submissao_artigo(db: Session, id_artigo: int) -> bool:
+    submissao_artigo = db.query(models.SubmissaoArtigo).filter(models.SubmissaoArtigo.id_artigo == id_artigo).first()
     if submissao_artigo:
         db.delete(submissao_artigo)
         db.commit()
