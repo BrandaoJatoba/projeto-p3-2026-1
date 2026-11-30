@@ -69,7 +69,8 @@ Esta plataforma **substitui as planilhas** por um sistema web que:
 | 🔔 **Alertas** | Varredura de prazos, minutas com variáveis, disparo individual/lote, reenvio, histórico | ✅ |
 | ⚙️ **Configuração de alertas** | Tipos de prazo e gatilhos (dias de antecedência + template) editáveis | ✅ |
 | 🧮 **Resultado de bancas** | Aplica regras do Regimento (reprovação, 2ª tentativa, prazos de versão final) | ✅ |
-| 📥 **Importação SIGAA (CSV/PDF)** | Upload e *upsert* de discentes | 🚧 planejado |
+| 📥 **Importação SIGAA (CSV)** | Pré-visualização classificada (novos / já cadastrados / com erro) e confirmação em lote; detecta codificação e delimitador | ✅ |
+| 📄 **Importação SIGAA (PDF)** | Leitura de relatórios em PDF | 🚧 planejado |
 | 📊 **Dashboards e relatórios (CAPES, docentes)** | Painéis consolidados | 🚧 planejado |
 | 🎓 **Egressos / Portal do aluno / Recredenciamento** | Funcionalidades futuras | 🗺️ roadmap |
 
@@ -105,8 +106,8 @@ flowchart LR
 | Segurança | **PyJWT**, **Argon2** | Tokens assinados e hash de senha moderno |
 | Datas | **python-dateutil** | Aritmética de meses (`relativedelta`) |
 | E-mail | **smtplib** (stdlib) + `email-validator` | Envio SMTP com *retry* e modo console para testes |
-| Front-end | **Vue.js + Vite + Tailwind CSS** | Curva de aprendizado menor (CORS já liberado para `localhost:5173`) |
-| Arquivos (planejado) | `pandas`, `pdfplumber`, `python-multipart` | Importação de CSV/PDF do SIGAA |
+| Front-end | **Vue 3 + Vite + Tailwind CSS 4 + Pinia + Vue Router** | Curva de aprendizado menor; rotas protegidas por perfil (CORS liberado para `localhost:5173`) |
+| Arquivos | `csv` (stdlib), `python-multipart`; `pandas`/`pdfplumber` previstos | Importação de CSV do SIGAA (PDF planejado) |
 
 ### Princípios de organização do back-end
 
@@ -127,7 +128,7 @@ flowchart LR
 │   ├── requirements.txt
 │   │
 │   ├── rotas/                      # Camada HTTP (routers)
-│   │   ├── auth.py  logout.py
+│   │   ├── auth.py  logout.py  importacao.py
 │   │   ├── estudante.py  professor.py  disciplina.py  historicodisciplina.py
 │   │   ├── proficiencia.py  estagio.py  artigo.py
 │   │   ├── dissertacao.py  qualificacao.py  defesa.py  prorrogacoes.py
@@ -141,6 +142,7 @@ flowchart LR
 │   │   ├── resultado_bancas_service.py    # Atas de qualificação e defesa
 │   │   ├── aptidao_service.py             # Checklist de aptidão para defesa
 │   │   ├── alerta_scanner_service.py      # Motor de varredura de alertas
+│   │   ├── importacao_discentes_service.py # Parsing/classificação do CSV do SIGAA
 │   │   ├── minuta_service.py              # Geração de minutas de e-mail
 │   │   ├── alerta_disparo_service.py      # Disparo individual / lote / reenvio
 │   │   └── email_service.py               # SMTP (modos console e smtp)
@@ -154,7 +156,8 @@ flowchart LR
 │       ├── migrar_historico_alertas.py  # Migração pontual (sem Alembic)
 │       └── *.py                    # CRUDs (estudante, defesa, alerta, ...)
 │
-├── front-end/                      # Aplicação Vue.js
+├── front-end/                      # Aplicação Vue 3 (Vite + Tailwind + Pinia)
+│   └── src/{views,components,stores,router,services,layouts}
 └── docs/                           # Requisitos, Design (SDD) e Modelagem
 ```
 
@@ -165,7 +168,7 @@ flowchart LR
 ### Pré-requisitos
 
 - **Python 3.10+**
-- **Node.js 18+** (para o front-end)
+- **Node.js 22.18+ ou 24.12+** (exigido pelo `package.json` do front-end)
 - Git
 
 ### 1. Clonar o repositório
@@ -224,6 +227,20 @@ npm run dev                      # http://localhost:5173
 ```
 
 O CORS do back-end já libera `http://localhost:5173` e `http://127.0.0.1:5173`.
+
+> ℹ️ O front-end chama a API em `http://localhost:8000` (endereço fixo nos arquivos de `src/`). Para publicar, mova esse endereço para uma variável `VITE_API_URL`.
+
+#### Telas do front-end
+
+| Rota | Tela | Perfis |
+| :-- | :-- | :-- |
+| `/login` · `/home` | Autenticação e redirecionamento | todos |
+| `/dashboard` | Painel da Secretaria | SECRETARIA, COORDENACAO, ADMIN |
+| `/estudantes` · `/estudantes/:id` | Listagem e detalhe do discente (disciplinas, estágios, artigos, proficiência, qualificação, defesa) | gestão |
+| `/importacao` | Upload do CSV do SIGAA com prévia e confirmação | gestão |
+| `/central-alertas` · `/alertas` | Fila de pendências, minutas e histórico de alertas | gestão (`/alertas`: SECRETARIA, ADMIN) |
+| `/semestres` · `/suspensoes` · `/configuracoes` | Calendário, greves e réguas de alerta | gestão |
+| `/professores` · `/disciplinas` | Cadastros base | gestão |
 
 ### 4. Credenciais de teste
 
@@ -298,6 +315,9 @@ sequenceDiagram
     C->>A: GET /estudantes  (Authorization: Bearer ...)
     A->>A: decodifica JWT → carrega usuário → confere perfil
     A-->>C: 200 OK  (ou 401 / 403)
+    C->>A: POST /auth/refresh (refresh_token)
+    A->>D: confere assinatura, tipo, expiração e revogação
+    A-->>C: novo access_token
     C->>A: POST /logout (refresh_token)
     A->>D: marca refresh token como revogado
 ```
@@ -323,6 +343,7 @@ Todas as rotas (exceto login) exigem `Authorization: Bearer <token>`. A document
 | Método | Rota | Descrição |
 | :-: | :-- | :-- |
 | POST | `/auth/login` | Retorna access/refresh token e perfis |
+| POST | `/auth/refresh` | Troca um refresh token válido por um novo access token |
 | POST | `/logout` | Revoga o refresh token (exige access token) |
 
 </details>
@@ -356,6 +377,18 @@ Todas as rotas (exceto login) exigem `Authorization: Bearer <token>`. A document
 | POST | `/historico-disciplinas` | Lança disciplina cursada |
 | GET | `/historico-disciplinas/estudante/{id}` | Histórico do discente |
 | PUT/DELETE | `/historico-disciplinas/{id}` | Atualiza conceito/status / remove |
+
+</details>
+
+<details>
+<summary><b>📥 Importação de discentes (SIGAA)</b></summary>
+
+| Método | Rota | Descrição |
+| :-: | :-- | :-- |
+| POST | `/importacao/discentes-basico/preview` | `multipart/form-data` com `arquivo` (.csv) e `id_semestre`. Classifica as linhas em **novos**, **já cadastrados** e **com erro**; não grava nada |
+| POST | `/importacao/discentes-basico/confirmar` | Recebe os itens aprovados na prévia e cadastra um a um (com dissertação, qualificação e defesa). Matrículas já existentes são ignoradas; erros isolados não derrubam o lote |
+
+Colunas obrigatórias do CSV: `Matrícula`, `Nome`, `Curso`, `Status` (acentos e maiúsculas são normalizados; nomes viram *Title Case*; só cursos de Informática são aceitos).
 
 </details>
 
@@ -693,10 +726,13 @@ Use `GET /alertas/pendentes?data_referencia=2026-11-30` para ver o motor em aç�
 - [x] Aptidão para defesa
 - [x] Motor de alertas, minutas, disparo individual/lote, reenvio e auditoria
 - [x] Envio SMTP com modo console e redirecionamento de testes
+- [x] Importação de discentes via CSV do SIGAA (prévia + confirmação)
+- [x] Renovação de sessão (`POST /auth/refresh`)
+- [x] Front-end Vue com rotas protegidas por perfil
 
 **🚧 Em andamento / próximos passos**
-- [ ] Rota `POST /auth/refresh` (renovação do access token)
-- [ ] Importação de CSV/PDF do SIGAA (`POST /importacao/sigaa`)
+- [ ] Importação de PDF do SIGAA (o CSV já está pronto)
+- [ ] Usar `POST /auth/refresh` no front-end (hoje o token expira em 60 min sem renovação automática)
 - [ ] Endpoint de dashboard consolidado por aluno (`GET /dashboard/aluno/{id}`) e card de "Ações necessárias" (alunos sem orientador/prazos)
 - [ ] Agendamento (cron) do envio automático e da rotina de vencimento de versão final
 - [ ] Relatórios CAPES e de docentes
@@ -713,19 +749,19 @@ Use `GET /alertas/pendentes?data_referencia=2026-11-30` para ver o motor em aç�
 
 ## ⚠️ Pontos de atenção conhecidos
 
-Itens identificados na revisão do código, úteis como *good first issues*:
+Itens identificados na revisão do código e confirmados com testes de integração; bons candidatos a *good first issues*:
 
 | # | Ponto | Onde |
 | :-: | :-- | :-- |
-| 1 |  |  |
-| 2 | `creditos_integralizados` é lido em `aptidao_service` e `db/estudante.py`, mas **não existe** em `models.HistoricoDisciplina` (existe apenas na modelagem do documento) | `db/models.py` |
-| 3 |  |  |
-| 4 | `SECRET_KEY` e senhas iniciais estão fixas no código — **trocar antes do deploy** (usar variável de ambiente) | `security.py`, `init_database.py` |
-| 5 | Docstring de `calcular_prazos_iniciais` cita 18/24 meses, mas as constantes valem **17/23** | `academic_tracking_service.py` |
-| 6 | `alerta_scanner_service.py` tem trechos duplicados (funções definidas duas vezes) | `services/` |
-| 7 | `PUT /configuracoes/semestres/{id}` exige apenas login, sem checar perfil | `rotas/semestre.py` |
-| 8 | Os documentos em `docs/` estão **desatualizados** em pontos (ex.: `id_orientador` em `ESTUDANTES`, hoje N:N; `/auth/me`, `/importacao`, `/dashboard` ainda não existem; `/requisitos/*` virou rotas próprias) | `docs/` |
-| 9 | Disparo individual devolve mensagens de erro genéricas ao ocultar o motivo da exceção | `rotas/alerta.py` |
+| 1 | `SECRET_KEY` e as senhas iniciais (`senha123`) estão fixas no código — ler de variável de ambiente antes do deploy | `security.py`, `db/init_database.py` |
+| 2 | O arquivo `back-end/dados/database_ppgi.db` está versionado no Git. Remova-o do índice (`git rm --cached`) e adicione `dados/*.db` ao `.gitignore`; cada pessoa gera o seu com `init_database` | repositório |
+| 3 | O front-end usa `http://localhost:8000` fixo (41 ocorrências) e ainda não renova o access token com `/auth/refresh` | `front-end/src/` |
+| 4 | `codigo_disciplina` não é `UNIQUE` no banco (a API já devolve 409 em duplicatas, mas o banco não impede) | `db/models.py` |
+| 5 | `verificar_vencimento_entregas_finais()` existe mas nenhuma rotina agenda sua execução | `services/resultado_bancas_service.py` |
+| 6 | Constantes de prazo valem **17/23** meses, mas o docstring de `calcular_prazos_iniciais` cita 18/24 | `services/academic_tracking_service.py` |
+| 7 | No mock, a titulada "que recebe +45 dias" não mostra o efeito, pois suas etapas já estão encerradas e não são recalculadas | `db/populate_mock.py` |
+| 8 | A modelagem em `docs/` está **desatualizada** em pontos (ex.: `id_orientador` em `ESTUDANTES`, hoje N:N; `/auth/me`, `/dashboard` ainda não existem) | `docs/` |
+| 9 | `SubmissaoArtigo.qualis` (`String(2)`) e `tipo` (`String(10)`) são menores que alguns valores dos enums (ex.: `CAPÍTULO DE LIVRO`); o SQLite não impõe o limite, outros bancos impõem | `db/models.py` |
 
 ---
 

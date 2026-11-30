@@ -109,7 +109,14 @@ def deletar_dissertacao(
     usuario=Depends(autorizar(PERFIS_GESTAO)),
 ):
     """Deleta uma dissertação existente."""
-    sucesso = crud_dissertacao.deletar_dissertacao(db_connection, id_dissertacao)
+    try:
+        sucesso = crud_dissertacao.deletar_dissertacao(db_connection, id_dissertacao)
+    except IntegrityError:
+        db_connection.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Não é possível excluir: a dissertação possui qualificações ou defesas vinculadas.",
+        )
     if not sucesso:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

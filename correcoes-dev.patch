@@ -1,0 +1,489 @@
+diff --git a/README.md b/README.md
+index 2c5bb01..edf873e 100644
+--- a/README.md
++++ b/README.md
+@@ -69,7 +69,8 @@ Esta plataforma **substitui as planilhas** por um sistema web que:
+ | 🔔 **Alertas** | Varredura de prazos, minutas com variáveis, disparo individual/lote, reenvio, histórico | ✅ |
+ | ⚙️ **Configuração de alertas** | Tipos de prazo e gatilhos (dias de antecedência + template) editáveis | ✅ |
+ | 🧮 **Resultado de bancas** | Aplica regras do Regimento (reprovação, 2ª tentativa, prazos de versão final) | ✅ |
+-| 📥 **Importação SIGAA (CSV/PDF)** | Upload e *upsert* de discentes | 🚧 planejado |
++| 📥 **Importação SIGAA (CSV)** | Pré-visualização classificada (novos / já cadastrados / com erro) e confirmação em lote; detecta codificação e delimitador | ✅ |
++| 📄 **Importação SIGAA (PDF)** | Leitura de relatórios em PDF | 🚧 planejado |
+ | 📊 **Dashboards e relatórios (CAPES, docentes)** | Painéis consolidados | 🚧 planejado |
+ | 🎓 **Egressos / Portal do aluno / Recredenciamento** | Funcionalidades futuras | 🗺️ roadmap |
+ 
+@@ -105,8 +106,8 @@ flowchart LR
+ | Segurança | **PyJWT**, **Argon2** | Tokens assinados e hash de senha moderno |
+ | Datas | **python-dateutil** | Aritmética de meses (`relativedelta`) |
+ | E-mail | **smtplib** (stdlib) + `email-validator` | Envio SMTP com *retry* e modo console para testes |
+-| Front-end | **Vue.js + Vite + Tailwind CSS** | Curva de aprendizado menor (CORS já liberado para `localhost:5173`) |
+-| Arquivos (planejado) | `pandas`, `pdfplumber`, `python-multipart` | Importação de CSV/PDF do SIGAA |
++| Front-end | **Vue 3 + Vite + Tailwind CSS 4 + Pinia + Vue Router** | Curva de aprendizado menor; rotas protegidas por perfil (CORS liberado para `localhost:5173`) |
++| Arquivos | `csv` (stdlib), `python-multipart`; `pandas`/`pdfplumber` previstos | Importação de CSV do SIGAA (PDF planejado) |
+ 
+ ### Princípios de organização do back-end
+ 
+@@ -127,7 +128,7 @@ flowchart LR
+ │   ├── requirements.txt
+ │   │
+ │   ├── rotas/                      # Camada HTTP (routers)
+-│   │   ├── auth.py  logout.py
++│   │   ├── auth.py  logout.py  importacao.py
+ │   │   ├── estudante.py  professor.py  disciplina.py  historicodisciplina.py
+ │   │   ├── proficiencia.py  estagio.py  artigo.py
+ │   │   ├── dissertacao.py  qualificacao.py  defesa.py  prorrogacoes.py
+@@ -141,6 +142,7 @@ flowchart LR
+ │   │   ├── resultado_bancas_service.py    # Atas de qualificação e defesa
+ │   │   ├── aptidao_service.py             # Checklist de aptidão para defesa
+ │   │   ├── alerta_scanner_service.py      # Motor de varredura de alertas
++│   │   ├── importacao_discentes_service.py # Parsing/classificação do CSV do SIGAA
+ │   │   ├── minuta_service.py              # Geração de minutas de e-mail
+ │   │   ├── alerta_disparo_service.py      # Disparo individual / lote / reenvio
+ │   │   └── email_service.py               # SMTP (modos console e smtp)
+@@ -154,7 +156,8 @@ flowchart LR
+ │       ├── migrar_historico_alertas.py  # Migração pontual (sem Alembic)
+ │       └── *.py                    # CRUDs (estudante, defesa, alerta, ...)
+ │
+-├── front-end/                      # Aplicação Vue.js
++├── front-end/                      # Aplicação Vue 3 (Vite + Tailwind + Pinia)
++│   └── src/{views,components,stores,router,services,layouts}
+ └── docs/                           # Requisitos, Design (SDD) e Modelagem
+ ```
+ 
+@@ -165,7 +168,7 @@ flowchart LR
+ ### Pré-requisitos
+ 
+ - **Python 3.10+**
+-- **Node.js 18+** (para o front-end)
++- **Node.js 22.18+ ou 24.12+** (exigido pelo `package.json` do front-end)
+ - Git
+ 
+ ### 1. Clonar o repositório
+@@ -225,6 +228,20 @@ npm run dev                      # http://localhost:5173
+ 
+ O CORS do back-end já libera `http://localhost:5173` e `http://127.0.0.1:5173`.
+ 
++> ℹ️ O front-end chama a API em `http://localhost:8000` (endereço fixo nos arquivos de `src/`). Para publicar, mova esse endereço para uma variável `VITE_API_URL`.
++
++#### Telas do front-end
++
++| Rota | Tela | Perfis |
++| :-- | :-- | :-- |
++| `/login` · `/home` | Autenticação e redirecionamento | todos |
++| `/dashboard` | Painel da Secretaria | SECRETARIA, COORDENACAO, ADMIN |
++| `/estudantes` · `/estudantes/:id` | Listagem e detalhe do discente (disciplinas, estágios, artigos, proficiência, qualificação, defesa) | gestão |
++| `/importacao` | Upload do CSV do SIGAA com prévia e confirmação | gestão |
++| `/central-alertas` · `/alertas` | Fila de pendências, minutas e histórico de alertas | gestão (`/alertas`: SECRETARIA, ADMIN) |
++| `/semestres` · `/suspensoes` · `/configuracoes` | Calendário, greves e réguas de alerta | gestão |
++| `/professores` · `/disciplinas` | Cadastros base | gestão |
++
+ ### 4. Credenciais de teste
+ 
+ Criadas pelo `init_database` (uma conta por perfil):
+@@ -298,6 +315,9 @@ sequenceDiagram
+     C->>A: GET /estudantes  (Authorization: Bearer ...)
+     A->>A: decodifica JWT → carrega usuário → confere perfil
+     A-->>C: 200 OK  (ou 401 / 403)
++    C->>A: POST /auth/refresh (refresh_token)
++    A->>D: confere assinatura, tipo, expiração e revogação
++    A-->>C: novo access_token
+     C->>A: POST /logout (refresh_token)
+     A->>D: marca refresh token como revogado
+ ```
+@@ -323,6 +343,7 @@ Todas as rotas (exceto login) exigem `Authorization: Bearer <token>`. A document
+ | Método | Rota | Descrição |
+ | :-: | :-- | :-- |
+ | POST | `/auth/login` | Retorna access/refresh token e perfis |
++| POST | `/auth/refresh` | Troca um refresh token válido por um novo access token |
+ | POST | `/logout` | Revoga o refresh token (exige access token) |
+ 
+ </details>
+@@ -359,6 +380,18 @@ Todas as rotas (exceto login) exigem `Authorization: Bearer <token>`. A document
+ 
+ </details>
+ 
++<details>
++<summary><b>📥 Importação de discentes (SIGAA)</b></summary>
++
++| Método | Rota | Descrição |
++| :-: | :-- | :-- |
++| POST | `/importacao/discentes-basico/preview` | `multipart/form-data` com `arquivo` (.csv) e `id_semestre`. Classifica as linhas em **novos**, **já cadastrados** e **com erro**; não grava nada |
++| POST | `/importacao/discentes-basico/confirmar` | Recebe os itens aprovados na prévia e cadastra um a um (com dissertação, qualificação e defesa). Matrículas já existentes são ignoradas; erros isolados não derrubam o lote |
++
++Colunas obrigatórias do CSV: `Matrícula`, `Nome`, `Curso`, `Status` (acentos e maiúsculas são normalizados; nomes viram *Title Case*; só cursos de Informática são aceitos).
++
++</details>
++
+ <details>
+ <summary><b>📝 Requisitos obrigatórios</b></summary>
+ 
+@@ -693,10 +726,13 @@ Use `GET /alertas/pendentes?data_referencia=2026-11-30` para ver o motor em aç
+ - [x] Aptidão para defesa
+ - [x] Motor de alertas, minutas, disparo individual/lote, reenvio e auditoria
+ - [x] Envio SMTP com modo console e redirecionamento de testes
++- [x] Importação de discentes via CSV do SIGAA (prévia + confirmação)
++- [x] Renovação de sessão (`POST /auth/refresh`)
++- [x] Front-end Vue com rotas protegidas por perfil
+ 
+ **🚧 Em andamento / próximos passos**
+-- [ ] Rota `POST /auth/refresh` (renovação do access token)
+-- [ ] Importação de CSV/PDF do SIGAA (`POST /importacao/sigaa`)
++- [ ] Importação de PDF do SIGAA (o CSV já está pronto)
++- [ ] Usar `POST /auth/refresh` no front-end (hoje o token expira em 60 min sem renovação automática)
+ - [ ] Endpoint de dashboard consolidado por aluno (`GET /dashboard/aluno/{id}`) e card de "Ações necessárias" (alunos sem orientador/prazos)
+ - [ ] Agendamento (cron) do envio automático e da rotina de vencimento de versão final
+ - [ ] Relatórios CAPES e de docentes
+@@ -713,19 +749,19 @@ Use `GET /alertas/pendentes?data_referencia=2026-11-30` para ver o motor em aç
+ 
+ ## ⚠️ Pontos de atenção conhecidos
+ 
+-Itens identificados na revisão do código, úteis como *good first issues*:
++Itens identificados na revisão do código e confirmados com testes de integração; bons candidatos a *good first issues*:
+ 
+ | # | Ponto | Onde |
+ | :-: | :-- | :-- |
+-| 1 |  |  |
+-| 2 | `creditos_integralizados` é lido em `aptidao_service` e `db/estudante.py`, mas **não existe** em `models.HistoricoDisciplina` (existe apenas na modelagem do documento) | `db/models.py` |
+-| 3 |  |  |
+-| 4 | `SECRET_KEY` e senhas iniciais estão fixas no código — **trocar antes do deploy** (usar variável de ambiente) | `security.py`, `init_database.py` |
+-| 5 | Docstring de `calcular_prazos_iniciais` cita 18/24 meses, mas as constantes valem **17/23** | `academic_tracking_service.py` |
+-| 6 | `alerta_scanner_service.py` tem trechos duplicados (funções definidas duas vezes) | `services/` |
+-| 7 | `PUT /configuracoes/semestres/{id}` exige apenas login, sem checar perfil | `rotas/semestre.py` |
+-| 8 | Os documentos em `docs/` estão **desatualizados** em pontos (ex.: `id_orientador` em `ESTUDANTES`, hoje N:N; `/auth/me`, `/importacao`, `/dashboard` ainda não existem; `/requisitos/*` virou rotas próprias) | `docs/` |
+-| 9 | Disparo individual devolve mensagens de erro genéricas ao ocultar o motivo da exceção | `rotas/alerta.py` |
++| 1 | `SECRET_KEY` e as senhas iniciais (`senha123`) estão fixas no código — ler de variável de ambiente antes do deploy | `security.py`, `db/init_database.py` |
++| 2 | O arquivo `back-end/dados/database_ppgi.db` está versionado no Git. Remova-o do índice (`git rm --cached`) e adicione `dados/*.db` ao `.gitignore`; cada pessoa gera o seu com `init_database` | repositório |
++| 3 | O front-end usa `http://localhost:8000` fixo (41 ocorrências) e ainda não renova o access token com `/auth/refresh` | `front-end/src/` |
++| 4 | `codigo_disciplina` não é `UNIQUE` no banco (a API já devolve 409 em duplicatas, mas o banco não impede) | `db/models.py` |
++| 5 | `verificar_vencimento_entregas_finais()` existe mas nenhuma rotina agenda sua execução | `services/resultado_bancas_service.py` |
++| 6 | Constantes de prazo valem **17/23** meses, mas o docstring de `calcular_prazos_iniciais` cita 18/24 | `services/academic_tracking_service.py` |
++| 7 | No mock, a titulada "que recebe +45 dias" não mostra o efeito, pois suas etapas já estão encerradas e não são recalculadas | `db/populate_mock.py` |
++| 8 | A modelagem em `docs/` está **desatualizada** em pontos (ex.: `id_orientador` em `ESTUDANTES`, hoje N:N; `/auth/me`, `/dashboard` ainda não existem) | `docs/` |
++| 9 | `SubmissaoArtigo.qualis` (`String(2)`) e `tipo` (`String(10)`) são menores que alguns valores dos enums (ex.: `CAPÍTULO DE LIVRO`); o SQLite não impõe o limite, outros bancos impõem | `db/models.py` |
+ 
+ ---
+ 
+diff --git a/back-end/db/enumStatus.py b/back-end/db/enumStatus.py
+index 6e9e7fd..3239555 100644
+--- a/back-end/db/enumStatus.py
++++ b/back-end/db/enumStatus.py
+@@ -146,6 +146,8 @@ class StatusDefesa(StrEnum):
+     EM_HOMOLOGACAO = "EM_HOMOLOGACAO"
+     AGUARDANDO_VERSAO_FINAL = "AGUARDANDO_VERSAO_FINAL"
+     CANCELADO = "CANCELADO"
++    REPROVADO_DEFINITIVO = "REPROVADO_DEFINITIVO"
++    REPROVADO_POR_PRAZO = "REPROVADO_POR_PRAZO"
+ 
+ 
+ class ConceitoDefesa(StrEnum):
+diff --git a/back-end/rotas/alerta.py b/back-end/rotas/alerta.py
+index 6b2dfa5..bf20039 100644
+--- a/back-end/rotas/alerta.py
++++ b/back-end/rotas/alerta.py
+@@ -96,14 +96,14 @@ def disparar_alerta_individual(
+             cc_adicionais=dados.cc_adicionais,
+             ignorar_cc_ids=dados.ignorar_cc_ids,
+         )
+-    except RecursoNaoEncontrado:
+-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recurso não encontrado.")
+-    except ConflitoDisparo:
+-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Conflito no disparo do alerta.")
+-    except DisparoInvalido:
++    except RecursoNaoEncontrado as erro:
++        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(erro))
++    except ConflitoDisparo as erro:
++        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(erro))
++    except DisparoInvalido as erro:
+         raise HTTPException(
+             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+-            detail="Dados inválidos para disparo do alerta.",
++            detail=str(erro),
+         )
+ 
+ 
+diff --git a/back-end/rotas/auth.py b/back-end/rotas/auth.py
+index f099693..e369712 100644
+--- a/back-end/rotas/auth.py
++++ b/back-end/rotas/auth.py
+@@ -1,3 +1,6 @@
++from datetime import datetime, timezone
++
++import jwt
+ from fastapi import APIRouter, Depends, HTTPException, Request, status
+ from pydantic import BaseModel, EmailStr
+ from sqlalchemy.orm import Session
+@@ -74,4 +77,40 @@ def login(
+             "email": usuario.email,
+             "perfis": perfis
+         }
+-    }
+\ No newline at end of file
++    }
++
++
++@router.post("/refresh")
++def renovar_access_token(
++    dados: RefreshTokenSchema,
++    db_connection: Session = Depends(get_db)
++):
++    """Troca um refresh token válido (não revogado e não expirado) por um novo access token."""
++    erro_401 = HTTPException(
++        status_code=status.HTTP_401_UNAUTHORIZED,
++        detail="Refresh token inválido, expirado ou revogado.",
++    )
++
++    try:
++        payload = jwt.decode(dados.refresh_token, security.SECRET_KEY, algorithms=[security.ALGORITHM])
++    except jwt.InvalidTokenError:
++        raise erro_401
++
++    if payload.get("type") != "refresh":
++        raise erro_401
++
++    registro = db.tokensessao.buscar_refresh_token(db_connection, dados.refresh_token)
++    if registro is None or registro.revogado or registro.data_expiracao < datetime.now(timezone.utc).replace(tzinfo=None):
++        raise erro_401
++
++    usuario = db.usuario.buscar_usuario_por_id(db_connection, registro.id_usuario)
++    if usuario is None or usuario.status_conta != "ATIVO":
++        raise erro_401
++
++    perfis = db.usuario.obter_perfis_do_usuario(db_connection, usuario.id_usuario)
++    access_token = security.criar_token_acesso({
++        "sub": usuario.email,
++        "id_usuario": usuario.id_usuario,
++        "perfis": perfis,
++    })
++    return {"access_token": access_token, "token_type": "bearer"}
+diff --git a/back-end/rotas/disciplina.py b/back-end/rotas/disciplina.py
+index 714333e..7ac486d 100644
+--- a/back-end/rotas/disciplina.py
++++ b/back-end/rotas/disciplina.py
+@@ -26,6 +26,11 @@ def cadastrar_disciplina(
+     usuario=Depends(autorizar(PERFIS_GESTAO)),
+ ):
+     """Cadastra uma nova disciplina no sistema."""
++    if crud_disciplina.buscar_disciplina_por_codigo(db_connection, dados.codigo_disciplina):
++        raise HTTPException(
++            status_code=status.HTTP_409_CONFLICT,
++            detail=f"Já existe uma disciplina com o código {dados.codigo_disciplina}.",
++        )
+     try:
+         # Passando os novos atributos para o CRUD
+         disciplina = crud_disciplina.criar_disciplina(
+diff --git a/back-end/rotas/dissertacao.py b/back-end/rotas/dissertacao.py
+index 24a243a..326af88 100644
+--- a/back-end/rotas/dissertacao.py
++++ b/back-end/rotas/dissertacao.py
+@@ -109,7 +109,14 @@ def deletar_dissertacao(
+     usuario=Depends(autorizar(PERFIS_GESTAO)),
+ ):
+     """Deleta uma dissertação existente."""
+-    sucesso = crud_dissertacao.deletar_dissertacao(db_connection, id_dissertacao)
++    try:
++        sucesso = crud_dissertacao.deletar_dissertacao(db_connection, id_dissertacao)
++    except IntegrityError:
++        db_connection.rollback()
++        raise HTTPException(
++            status_code=status.HTTP_409_CONFLICT,
++            detail="Não é possível excluir: a dissertação possui qualificações ou defesas vinculadas.",
++        )
+     if not sucesso:
+         raise HTTPException(
+             status_code=status.HTTP_404_NOT_FOUND,
+diff --git a/back-end/rotas/gatilho.py b/back-end/rotas/gatilho.py
+index cacd13e..9bb8f92 100644
+--- a/back-end/rotas/gatilho.py
++++ b/back-end/rotas/gatilho.py
+@@ -1,5 +1,6 @@
+ from typing import List
+ from fastapi import APIRouter, Depends, HTTPException, status
++from sqlalchemy.exc import IntegrityError
+ from sqlalchemy.orm import Session
+ 
+ from schemas import (
+@@ -127,7 +128,14 @@ def deletar_gatilho_alerta(
+     """
+     Remove um gatilho de alerta (Restrito apenas a usuários ADMIN).
+     """
+-    sucesso = crud_gatilho.deletar_gatilho_alerta(db_connection=db_connection, id_gatilho=id_gatilho)
++    try:
++        sucesso = crud_gatilho.deletar_gatilho_alerta(db_connection=db_connection, id_gatilho=id_gatilho)
++    except IntegrityError:
++        db_connection.rollback()
++        raise HTTPException(
++            status_code=status.HTTP_409_CONFLICT,
++            detail="Não é possível excluir: o gatilho já possui alertas no histórico. Desative-o em vez de excluir."
++        )
+     if not sucesso:
+         raise HTTPException(
+             status_code=status.HTTP_404_NOT_FOUND,
+diff --git a/back-end/rotas/prazo.py b/back-end/rotas/prazo.py
+index 57041b3..875b7cd 100644
+--- a/back-end/rotas/prazo.py
++++ b/back-end/rotas/prazo.py
+@@ -1,5 +1,6 @@
+ from typing import List
+ from fastapi import APIRouter, Depends, HTTPException, status
++from sqlalchemy.exc import IntegrityError
+ from sqlalchemy.orm import Session
+ 
+ # Importe os schemas, conexão com o banco e dependência de autenticação do seu projeto
+@@ -106,7 +107,14 @@ def deletar_tipo_prazo(
+     """
+     Deleta um tipo de prazo existente pelo ID (Requer permissão de Administrador).
+     """
+-    sucesso = crud_prazo.deletar_tipo_prazo(db_connection=db_connection, id_tipo_prazo=id_prazo)
++    try:
++        sucesso = crud_prazo.deletar_tipo_prazo(db_connection=db_connection, id_tipo_prazo=id_prazo)
++    except IntegrityError:
++        db_connection.rollback()
++        raise HTTPException(
++            status_code=status.HTTP_409_CONFLICT,
++            detail="Não é possível excluir: o tipo de prazo possui gatilhos vinculados."
++        )
+     if not sucesso:
+         raise HTTPException(
+             status_code=status.HTTP_404_NOT_FOUND,
+diff --git a/back-end/rotas/professor.py b/back-end/rotas/professor.py
+index 407b9af..eb33fe9 100644
+--- a/back-end/rotas/professor.py
++++ b/back-end/rotas/professor.py
+@@ -100,6 +100,13 @@ def deletar_professor(
+     usuario=Depends(autorizar(PERFIS_GESTAO)),
+ ):
+     """Deleta um professor existente."""
++    professor_existente = crud_professor.buscar_professor_por_id(db_connection, id_professor)
++    if professor_existente and professor_existente.orientacoes:
++        raise HTTPException(
++            status_code=status.HTTP_409_CONFLICT,
++            detail="Não é possível excluir: o professor orienta ou coorienta discentes. Desvincule-o antes.",
++        )
++
+     try:
+         # CORREÇÃO: Passando o ID em vez do objeto inteiro, e tratando o retorno booleano
+         sucesso = crud_professor.deletar_professor(db_connection, id_professor)
+@@ -109,8 +116,9 @@ def deletar_professor(
+                 detail=f"Professor com ID {id_professor} não encontrado.",
+             )
+     except IntegrityError:
++        db_connection.rollback()
+         raise HTTPException(
+-            status_code=status.HTTP_400_BAD_REQUEST,
++            status_code=status.HTTP_409_CONFLICT,
+             detail="Erro de integridade ao deletar o professor. Ele pode estar vinculado a um estudante.",
+         )
+ 
+diff --git a/back-end/security.py b/back-end/security.py
+index d9229e8..334670f 100644
+--- a/back-end/security.py
++++ b/back-end/security.py
+@@ -1,5 +1,4 @@
+ from datetime import datetime, timedelta, timezone
+-import token
+ 
+ import jwt
+ from fastapi import Depends, HTTPException, status
+@@ -36,6 +35,13 @@ def obter_usuario_atual(
+             headers={"WWW-Authenticate": "Bearer"}
+         )
+ 
++    if payload.get("type") == "refresh":
++        raise HTTPException(
++            status_code=status.HTTP_401_UNAUTHORIZED,
++            detail="Use o access token para acessar este recurso.",
++            headers={"WWW-Authenticate": "Bearer"}
++        )
++
+     id_usuario = payload.get("id_usuario")
+ 
+     if id_usuario is None:
+diff --git a/back-end/services/alerta_scanner_service.py b/back-end/services/alerta_scanner_service.py
+index e6572c5..e10dcdb 100644
+--- a/back-end/services/alerta_scanner_service.py
++++ b/back-end/services/alerta_scanner_service.py
+@@ -1,49 +1,3 @@
+-"""
+-Motor de varredura de alertas (Alert Engine).
+-
+-    Varre gatilhos ativos x estudantes elegíveis e devolve os alertas pendentes.
+-    Para cada aluno e tipo de prazo, considera só o gatilho mais próximo do prazo
+-    (menor dias_antecedencia com dias_restantes <= dias_antecedencia, inclui vencidos);
+-    se esse gatilho já tem registro ENVIADO no histórico, o prazo não aparece.
+-
+-"""
+-
+-from datetime import date
+-from typing import Optional
+-
+-# Faixas de urgência (em dias restantes até o prazo)
+-LIMITE_CRITICO = 7
+-LIMITE_ATENCAO = 30
+-
+-
+-def classificar_urgencia(dias_restantes: int) -> str:
+-    """
+-    Classifica a urgência de um alerta:
+-    - CRITICO: 7 dias ou menos (inclui prazos já vencidos, com valor negativo)
+-    - ATENCAO: de 8 a 30 dias
+-    - PREVENTIVO: mais de 30 dias
+-    """
+-    if dias_restantes <= LIMITE_CRITICO:
+-        return "CRITICO"
+-
+-    if dias_restantes <= LIMITE_ATENCAO:
+-        return "ATENCAO"
+-
+-    return "PREVENTIVO"
+-
+-def calcular_dias_restantes(data_limite: date, hoje: Optional[date] = None) -> int:
+-    """
+-    Retorna quantos dias faltam até data_limite.
+-    Valor negativo = prazo já vencido (ex.: -3 significa 'venceu há 3 dias').
+-
+-    `hoje` é opcional para permitir testes com datas fixas;
+-    se não for informado, usa a data atual.
+-    """
+-    if hoje is None:
+-        hoje = date.today()
+-
+-    return (data_limite - hoje).days
+-
+ """
+ Motor de varredura de alertas (Alert Engine).
+ 
+diff --git a/back-end/services/aptidao_service.py b/back-end/services/aptidao_service.py
+index ccff67e..efeb481 100644
+--- a/back-end/services/aptidao_service.py
++++ b/back-end/services/aptidao_service.py
+@@ -1,4 +1,4 @@
+-from sqlmodel import Session
++from sqlalchemy.orm import Session
+ from db.models import HistoricoDisciplina, Disciplina, Proficiencia, EstagioDocencia, Qualificacao, Dissertacao, SubmissaoArtigo
+ from db import enumStatus
+ from schemas import StatusDefesaResponse, DetalheCreditos, RequisitosDefesa
+diff --git a/back-end/services/email_service.py b/back-end/services/email_service.py
+index 67404b2..2217ea7 100644
+--- a/back-end/services/email_service.py
++++ b/back-end/services/email_service.py
+@@ -13,7 +13,6 @@ quando falha. Quem chama (o disparo em lote) decide se registra FALHA e segue
+ para o próximo aluno.
+ """
+ 
+-from logging import config
+ import os
+ import smtplib
+ import ssl
+diff --git a/back-end/services/prazos_service.py b/back-end/services/prazos_service.py
+index 271096a..1dac1e2 100644
+--- a/back-end/services/prazos_service.py
++++ b/back-end/services/prazos_service.py
+@@ -32,6 +32,8 @@ STATUS_DEFESA_ENCERRADA = {
+     enumStatus.StatusDefesa.CONCLUIDO.value,
+     enumStatus.StatusDefesa.AGUARDANDO_VERSAO_FINAL.value,
+     enumStatus.StatusDefesa.CANCELADO.value,
++    enumStatus.StatusDefesa.REPROVADO_DEFINITIVO.value,
++    enumStatus.StatusDefesa.REPROVADO_POR_PRAZO.value,
+ }
+ 
+ def _calcular_dias_suspensao_aplicaveis(

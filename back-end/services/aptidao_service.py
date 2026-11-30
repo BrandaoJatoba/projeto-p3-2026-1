@@ -1,4 +1,4 @@
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 from db.models import HistoricoDisciplina, Disciplina, Proficiencia, EstagioDocencia, Qualificacao, Dissertacao, SubmissaoArtigo
 from db import enumStatus
 from schemas import StatusDefesaResponse, DetalheCreditos, RequisitosDefesa

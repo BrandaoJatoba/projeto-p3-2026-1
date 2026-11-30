@@ -1,3 +1,6 @@
+from datetime import datetime, timezone
+
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
@@ -75,3 +78,39 @@ def login(
             "perfis": perfis
         }
     }
+
+
+@router.post("/refresh")
+def renovar_access_token(
+    dados: RefreshTokenSchema,
+    db_connection: Session = Depends(get_db)
+):
+    """Troca um refresh token válido (não revogado e não expirado) por um novo access token."""
+    erro_401 = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Refresh token inválido, expirado ou revogado.",
+    )
+
+    try:
+        payload = jwt.decode(dados.refresh_token, security.SECRET_KEY, algorithms=[security.ALGORITHM])
+    except jwt.InvalidTokenError:
+        raise erro_401
+
+    if payload.get("type") != "refresh":
+        raise erro_401
+
+    registro = db.tokensessao.buscar_refresh_token(db_connection, dados.refresh_token)
+    if registro is None or registro.revogado or registro.data_expiracao < datetime.now(timezone.utc).replace(tzinfo=None):
+        raise erro_401
+
+    usuario = db.usuario.buscar_usuario_por_id(db_connection, registro.id_usuario)
+    if usuario is None or usuario.status_conta != "ATIVO":
+        raise erro_401
+
+    perfis = db.usuario.obter_perfis_do_usuario(db_connection, usuario.id_usuario)
+    access_token = security.criar_token_acesso({
+        "sub": usuario.email,
+        "id_usuario": usuario.id_usuario,
+        "perfis": perfis,
+    })
+    return {"access_token": access_token, "token_type": "bearer"}

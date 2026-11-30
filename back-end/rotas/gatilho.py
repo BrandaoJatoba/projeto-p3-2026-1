@@ -1,5 +1,6 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from schemas import (
@@ -127,7 +128,14 @@ def deletar_gatilho_alerta(
     """
     Remove um gatilho de alerta (Restrito apenas a usuários ADMIN).
     """
-    sucesso = crud_gatilho.deletar_gatilho_alerta(db_connection=db_connection, id_gatilho=id_gatilho)
+    try:
+        sucesso = crud_gatilho.deletar_gatilho_alerta(db_connection=db_connection, id_gatilho=id_gatilho)
+    except IntegrityError:
+        db_connection.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Não é possível excluir: o gatilho já possui alertas no histórico. Desative-o em vez de excluir."
+        )
     if not sucesso:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

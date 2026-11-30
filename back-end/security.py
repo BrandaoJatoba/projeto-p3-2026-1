@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta, timezone
-import token
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -33,6 +32,13 @@ def obter_usuario_atual(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token inválido ou expirado.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    if payload.get("type") == "refresh":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Use o access token para acessar este recurso.",
             headers={"WWW-Authenticate": "Bearer"}
         )
 
