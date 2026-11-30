@@ -10,6 +10,9 @@ from security import autorizar, obter_usuario_atual
 
 router = APIRouter(prefix="/configuracoes/semestres", tags=["Semestres"])
 
+PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+
+
 @router.post(
     "",
     response_model=SemestreResposta,
@@ -18,7 +21,7 @@ router = APIRouter(prefix="/configuracoes/semestres", tags=["Semestres"])
 def criar_novo_semestre(
     dados: SemestreCriacao,
     db_connection: Session = Depends(get_db),
-    usuario=Depends(autorizar(["SECRETARIA", "COORDENACAO", "ADMIN"]))
+    usuario=Depends(autorizar(PERFIS_GESTAO))
 ):
     semestre_existente = semestre.buscar_semestre_por_codigo(
         db_connection,
@@ -52,7 +55,7 @@ def criar_novo_semestre(
 )
 def listar_todos_os_semestres(
     db_connection: Session = Depends(get_db),
-    usuario=Depends(autorizar(["SECRETARIA", "COORDENACAO", "ADMIN"]))
+    usuario=Depends(autorizar(PERFIS_GESTAO))
 ):
     return semestre.listar_semestres_letivos(db_connection)
 
@@ -64,7 +67,7 @@ def listar_todos_os_semestres(
 def buscar_semestre(
     id_semestre: int,
     db_connection: Session = Depends(get_db),
-    usuario=Depends(autorizar(["SECRETARIA", "COORDENACAO", "ADMIN"]))
+    usuario=Depends(autorizar(PERFIS_GESTAO))
 ):
     semestre_encontrado = semestre.buscar_semestre_por_id(
         db_connection,
@@ -84,7 +87,7 @@ def atualizar_semestre(
     id_semestre: int,
     dados: SemestreAtualizacao,  # Ajuste para o nome do seu schema
     db_connection: Session = Depends(get_db),
-    usuario = Depends(obter_usuario_atual)
+    usuario = Depends(autorizar(PERFIS_GESTAO))
 ):
     
     dados_dict = dados.model_dump(exclude_unset=True)

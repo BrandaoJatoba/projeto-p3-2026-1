@@ -134,7 +134,7 @@ class StatusQualificacao(StrEnum):
     REPROVADO = "REPROVADO"
     AGUARDANDO_NOVA_BANCA = "AGUARDANDO_NOVA_BANCA"
     REPROVADO_DEFINITIVO = "REPROVADO_DEFINITIVO"
-
+    REPROVADO_POR_PRAZO = "REPROVADO_POR_PRAZO"
 
 # ==========================================
 # DEFESAS

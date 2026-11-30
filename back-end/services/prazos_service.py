@@ -23,6 +23,7 @@ MESES_REPETICAO_QUALIFICACAO = 3
 STATUS_QUALIFICACAO_ENCERRADA = {
     enumStatus.StatusQualificacao.DISPENSA.value,
     enumStatus.StatusQualificacao.REPROVADO_DEFINITIVO.value,
+    enumStatus.StatusQualificacao.REPROVADO_POR_PRAZO.value,
     enumStatus.StatusQualificacao.APROVADO.value,
 }
 
