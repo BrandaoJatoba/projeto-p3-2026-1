@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { API_URL as api } from '@/services/api'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -22,7 +23,7 @@ const handleLogout = async () => {
 
   try {
     if (accessToken && refreshToken) {
-      await fetch('http://localhost:8000/logout', {
+      await fetch(`${api}/logout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

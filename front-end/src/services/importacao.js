@@ -4,7 +4,7 @@
 // - POST /importacao/discentes-basico/confirmar    → cadastra os novos aprovados
 import { useAuthStore } from '../stores/auth'
 
-import { API_URL as api } from '@/services/api'
+import { API_URL as api, apiFetch } from '@/services/api'
 
 function cabecalho() {
   const authStore = useAuthStore()
@@ -23,7 +23,7 @@ async function lerDetalhe(resposta) {
 export async function buscarSemestres() {
   let resposta
   try {
-    resposta = await fetch(`${api}/configuracoes/semestres`, { headers: cabecalho() })
+    resposta = await apiFetch(`${api}/configuracoes/semestres`, { headers: cabecalho() })
   } catch {
     throw new Error('Não foi possível conectar ao servidor.')
   }
@@ -47,7 +47,7 @@ export async function analisarArquivoDiscentes(arquivo, idSemestre) {
   let resposta
   try {
     // Sem 'Content-Type' de propósito: o navegador monta o multipart/form-data sozinho.
-    resposta = await fetch(`${api}/importacao/discentes-basico/preview`, {
+    resposta = await apiFetch(`${api}/importacao/discentes-basico/preview`, {
       method: 'POST',
       headers: cabecalho(),
       body: pacote,
@@ -92,7 +92,7 @@ export async function confirmarImportacao(idSemestre, novos) {
 
   let resposta
   try {
-    resposta = await fetch(`${api}/importacao/discentes-basico/confirmar`, {
+    resposta = await apiFetch(`${api}/importacao/discentes-basico/confirmar`, {
       method: 'POST',
       headers: { ...cabecalho(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ id_semestre: Number(idSemestre), itens }),

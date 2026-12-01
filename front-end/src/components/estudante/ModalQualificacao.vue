@@ -12,7 +12,7 @@ const props = defineProps({
 
 const emit = defineEmits(['fechar', 'salvo'])
 
-import { API_URL as api } from '@/services/api'
+import { API_URL as api, apiFetch } from '@/services/api'
 const authStore = useAuthStore()
 
 // Valores iguais aos do backend (back-end/db/enumStatus.py).
@@ -99,7 +99,7 @@ async function salvar() {
 
   salvando.value = true
   try {
-    const resposta = await fetch(url, {
+    const resposta = await apiFetch(url, {
       method: editando ? 'PUT' : 'POST',
       headers: {
         Authorization: `Bearer ${authStore.token}`,

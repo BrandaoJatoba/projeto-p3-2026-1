@@ -11,7 +11,7 @@ import CardProficiencia from '../components/estudante/CardProficiencia.vue'
 import CardArtigos from '../components/estudante/CardArtigos.vue'
 import CardTrabalhoFinal from '../components/estudante/CardTrabalhoFinal.vue'
 
-import { API_URL as api } from '@/services/api'
+import { API_URL as api, apiFetch } from '@/services/api'
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
@@ -231,7 +231,7 @@ function voltar() {
 async function buscarSemestre(idSemestre) {
   if (!idSemestre) return
   try {
-    const resposta = await fetch(`${api}/configuracoes/semestres/${idSemestre}`, {
+    const resposta = await apiFetch(`${api}/configuracoes/semestres/${idSemestre}`, {
       headers: cabecalho(),
     })
     if (!resposta.ok) return
@@ -244,7 +244,7 @@ async function buscarSemestre(idSemestre) {
 
 async function buscarProfessores() {
   try {
-    const resposta = await fetch(`${api}/professores?limit=200`, { headers: cabecalho() })
+    const resposta = await apiFetch(`${api}/professores?limit=200`, { headers: cabecalho() })
     if (!resposta.ok) return
     professores.value = await resposta.json()
   } catch {
@@ -256,7 +256,7 @@ async function buscarProrrogacoes(idEstudante) {
   carregandoProrrogacoes.value = true
   erroProrrogacoes.value = ''
   try {
-    const resposta = await fetch(`${api}/prorrogacoes/estudante/${idEstudante}`, {
+    const resposta = await apiFetch(`${api}/prorrogacoes/estudante/${idEstudante}`, {
       headers: cabecalho(),
     })
     if (resposta.status === 404) {
@@ -290,7 +290,7 @@ async function carregarEstudante() {
 
   carregando.value = true
   try {
-    const resposta = await fetch(`${api}/estudantes/${id}`, { headers: cabecalho() })
+    const resposta = await apiFetch(`${api}/estudantes/${id}`, { headers: cabecalho() })
     if (Number(route.params.id) !== id) return
     if (!resposta.ok) {
       if (resposta.status === 401) {
@@ -351,7 +351,7 @@ async function salvarPerfil() {
   erroPerfil.value = ''
   salvandoPerfil.value = true
   try {
-    const resposta = await fetch(`${api}/estudantes/${estudante.value.id_estudante}`, {
+    const resposta = await apiFetch(`${api}/estudantes/${estudante.value.id_estudante}`, {
       method: 'PUT',
       headers: { ...cabecalho(), 'Content-Type': 'application/json' },
       body: JSON.stringify(dados),
@@ -405,7 +405,7 @@ async function salvarVinculoOrientacao(idProfessor, tipoOrientacao, fecharModal 
   erroOrientacao.value = ''
   salvandoOrientacao.value = true
   try {
-    const resposta = await fetch(
+    const resposta = await apiFetch(
       `${api}/estudantes/${estudante.value.id_estudante}/orientadores`,
       {
         method: 'POST',
@@ -457,7 +457,7 @@ async function removerVinculoOrientacao(vinculo) {
 
   removendoProfessorId.value = vinculo.id_professor
   try {
-    const resposta = await fetch(
+    const resposta = await apiFetch(
       `${api}/estudantes/${estudante.value.id_estudante}/orientadores/${vinculo.id_professor}`,
       {
         method: 'DELETE',
@@ -534,7 +534,7 @@ async function salvarProrrogacao() {
 
   salvandoProrrogacao.value = true
   try {
-    const resposta = await fetch(url, {
+    const resposta = await apiFetch(url, {
       method: editando ? 'PUT' : 'POST',
       headers: { ...cabecalho(), 'Content-Type': 'application/json' },
       body: JSON.stringify(dados),

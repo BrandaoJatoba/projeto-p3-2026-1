@@ -12,7 +12,7 @@ const props = defineProps({
 
 const emit = defineEmits(['aviso'])
 
-import { API_URL as api } from '@/services/api'
+import { API_URL as api, apiFetch } from '@/services/api'
 const authStore = useAuthStore()
 
 // Texto que o backend usa quando a dissertação ainda não tem título.
@@ -138,7 +138,7 @@ async function lerMensagemDeErro(resposta) {
 
 // Ex.: /dissertacoes/estudante/1. O 404 quer dizer "ainda não tem registro".
 async function buscarPorEstudante(caminho) {
-  const resposta = await fetch(`${api}${caminho}/estudante/${props.idEstudante}`, {
+  const resposta = await apiFetch(`${api}${caminho}/estudante/${props.idEstudante}`, {
     headers: cabecalho(),
   })
   if (resposta.status === 404) return []
@@ -232,7 +232,7 @@ async function salvarDissertacao() {
   erroFormDissertacao.value = ''
   salvandoDissertacao.value = true
   try {
-    const resposta = await fetch(url, {
+    const resposta = await apiFetch(url, {
       method: editando ? 'PUT' : 'POST',
       headers: { ...cabecalho(), 'Content-Type': 'application/json' },
       body: JSON.stringify(dados),

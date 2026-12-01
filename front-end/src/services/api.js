@@ -22,8 +22,9 @@ async function renovarToken() {
 
 export async function apiFetch(caminho, opcoes = {}) {
   const auth = useAuthStore()
+  const url = caminho.startsWith('http') ? caminho : `${API_URL}${caminho}`   // ← novo
   const enviar = (token) =>
-    fetch(`${API_URL}${caminho}`, {
+    fetch(url, {                                                              // ← era `${API_URL}${caminho}`
       ...opcoes,
       headers: { ...(opcoes.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     })

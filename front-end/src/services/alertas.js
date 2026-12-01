@@ -8,7 +8,7 @@
 // - POST /historico-alertas/{id}/reenviar      → reenvia um envio que falhou
 import { useAuthStore } from '../stores/auth'
 
-import { API_URL as api } from '@/services/api'
+import { API_URL as api, apiFetch } from '@/services/api'
 
 // O máximo que a rota do histórico aceita por vez.
 const LIMITE_HISTORICO = 200
@@ -52,7 +52,7 @@ async function requisitar(
 
   let resposta
   try {
-    resposta = await fetch(`${api}${caminho}`, opcoes)
+    resposta = await apiFetch(`${api}${caminho}`, opcoes)
   } catch {
     throw new Error('Não foi possível conectar ao servidor.')
   }

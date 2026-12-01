@@ -10,7 +10,7 @@ const props = defineProps({
 
 const emit = defineEmits(['aviso'])
 
-import { API_URL as api } from '@/services/api'
+import { API_URL as api, apiFetch } from '@/services/api'
 const authStore = useAuthStore()
 
 // Valores iguais aos do backend (back-end/db/enumStatus.py).
@@ -103,7 +103,7 @@ async function lerMensagemDeErro(resposta) {
 
 async function buscarLista(caminho, destino) {
   try {
-    const resposta = await fetch(`${api}${caminho}`, { headers: cabecalho() })
+    const resposta = await apiFetch(`${api}${caminho}`, { headers: cabecalho() })
     if (!resposta.ok) return
     destino.value = await resposta.json()
   } catch {
@@ -115,7 +115,7 @@ async function buscarHistorico() {
   carregando.value = true
   erro.value = ''
   try {
-    const resposta = await fetch(`${api}/historico-disciplinas/estudante/${props.idEstudante}`, {
+    const resposta = await apiFetch(`${api}/historico-disciplinas/estudante/${props.idEstudante}`, {
       headers: cabecalho(),
     })
     if (resposta.status === 404) {
@@ -204,7 +204,7 @@ async function salvar() {
 
   salvando.value = true
   try {
-    const resposta = await fetch(url, {
+    const resposta = await apiFetch(url, {
       method: editando ? 'PUT' : 'POST',
       headers: { ...cabecalho(), 'Content-Type': 'application/json' },
       body: JSON.stringify(dados),
@@ -259,7 +259,7 @@ async function excluir(registro) {
 
   excluindo.value[registro.id_historico] = true
   try {
-    const resposta = await fetch(`${api}/historico-disciplinas/${registro.id_historico}`, {
+    const resposta = await apiFetch(`${api}/historico-disciplinas/${registro.id_historico}`, {
       method: 'DELETE',
       headers: cabecalho(),
     })

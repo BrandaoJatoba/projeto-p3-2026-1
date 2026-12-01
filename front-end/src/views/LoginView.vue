@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { API_URL as api } from '@/services/api'
 
 const email = ref('')
 const senha = ref('')
@@ -14,7 +15,7 @@ async function fazerLogin() {
   erro.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:8000/auth/login', {
+    const resposta = await fetch(`${api}/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
