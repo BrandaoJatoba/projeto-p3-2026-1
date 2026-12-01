@@ -5,6 +5,30 @@ from sqlalchemy import func
 
 from db.models import Estudante, Dissertacao, Qualificacao, Defesa
 import db.enumStatus as enumStatus
+from services.aptidao_service import calcular_aptidao_defesa
+
+MINIMO_CREDITOS_PARA_QUALIFICACAO = 12  # RN06
+
+
+def validar_pre_requisito_qualificacao(db: Session, id_qualificacao: int) -> None:
+    """
+    RN06: a proposta de dissertação só pode ser apresentada após o discente
+    concluir, no mínimo, 12 créditos em disciplinas. Lança ValueError se não cumprir.
+    Se a qualificação não existir, não faz nada (a rota responde 404 sozinha).
+    """
+    qualificacao = db.query(Qualificacao).filter(Qualificacao.id_qualificacao == id_qualificacao).first()
+    if not qualificacao:
+        return
+    dissertacao = db.query(Dissertacao).filter(Dissertacao.id_dissertacao == qualificacao.id_dissertacao).first()
+    if not dissertacao:
+        return
+
+    creditos = calcular_aptidao_defesa(db, dissertacao.id_estudante).detalhe_creditos.total_valido
+    if creditos < MINIMO_CREDITOS_PARA_QUALIFICACAO:
+        raise ValueError(
+            f"RN06: a qualificação só pode ser realizada após {MINIMO_CREDITOS_PARA_QUALIFICACAO} "
+            f"créditos em disciplinas (o discente tem {creditos})."
+        )
 
 
 def processar_resultado_qualificacao(db: Session, id_qualificacao: int, resultado: str, data_banca: date = None):

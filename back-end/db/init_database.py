@@ -1,4 +1,5 @@
 import os
+import sys
 from db.database import engine, Base, SessionLocal
 from db import models
 from db import usuario
@@ -10,55 +11,83 @@ PERFIS_PADRAO = [
     {"nome_perfil": "DISCENTE", "descricao": "Acesso limitado do Estudante"},
 ]
 
+# ==========================================================================
+# TIPOS DE PRAZO E GATILHOS PADRÃO
+# ==========================================================================
+# IMPORTANTE: os textos NÃO podem ter números escritos à mão ("faltam 30 dias").
+# O gatilho dispara sempre que dias_restantes <= dias_antecedencia (inclusive
+# alertas atrasados), então o número real quase nunca coincide com o do gatilho.
+# Use as variáveis do minuta_service; elas são preenchidas com o valor real:
+#   {situacao_prazo} -> "vence em 13 dias", "vence hoje", "venceu há 3 dias"
+#   {data_limite}    -> DD/MM/AAAA          {nome_prazo} -> nome do tipo de prazo
+# (veja a lista completa no topo de services/minuta_service.py)
 PRAZOS_E_GATILHOS_PADRAO = [
     {
         "codigo_prazo": "QUALIFICACAO",
         "nome_prazo": "Exame de Qualificação",
         "descricao": "Defesa de proposta até o 3º semestre letivo",
         "gatilhos": [
-            {"dias": 90, "msg": "Atenção: Seu prazo limite para qualificação vence em 90 dias."},
-            {"dias": 30, "msg": "Urgente: Faltam 30 dias para o prazo limite da sua qualificação."},
-            {"dias": 0,  "msg": "Alerta: Hoje é o prazo limite para a realização da sua qualificação."}
-        ]
+            {"dias": 90, "msg": "Lembrete: o prazo limite para o seu Exame de Qualificação {situacao_prazo} (data limite: {data_limite}). Converse com seu(sua) orientador(a) para planejar a banca com antecedência."},
+            {"dias": 30, "msg": "Atenção: o prazo limite para o seu Exame de Qualificação {situacao_prazo} (data limite: {data_limite}). Caso a banca ainda não esteja agendada, procure seu(sua) orientador(a) e a Secretaria com urgência."},
+            {"dias": 0,  "msg": "Alerta: o prazo limite para o seu Exame de Qualificação {situacao_prazo} (data limite: {data_limite}). Se a banca ainda não foi realizada, entre em contato com a Secretaria imediatamente para regularizar a sua situação."},
+        ],
     },
     {
         "codigo_prazo": "HOMOLOGACAO_BANCA",
         "nome_prazo": "Solicitação de Banca Examinadora",
         "descricao": "Envio do requerimento de banca à secretaria (mínimo 30 dias antes da defesa)",
         "gatilhos": [
-            {"dias": 45, "msg": "Lembrete: A solicitação de banca de defesa deve ser submetida em breve (mínimo 30 dias antes da defesa)."},
-            {"dias": 35, "msg": "Atenção: Faltam apenas 5 dias para o prazo limite de solicitação da banca examinadora."}
-        ]
+            {"dias": 45, "msg": "Lembrete: a data limite para a sua defesa é {data_limite} ({situacao_prazo}). Providencie com seu(sua) orientador(a) o requerimento de homologação da banca examinadora junto à Secretaria, respeitando os prazos do Regimento."},
+            {"dias": 35, "msg": "Atenção: a data limite para a sua defesa é {data_limite} ({situacao_prazo}) e a solicitação da banca examinadora consta como pendente. Envie o requerimento à Secretaria o quanto antes."},
+        ],
     },
     {
         "codigo_prazo": "DEFESA",
         "nome_prazo": "Defesa de Dissertação",
         "descricao": "Prazo máximo de conclusão do mestrado (24 meses)",
         "gatilhos": [
-            {"dias": 180, "msg": "Aviso: Faltam 6 meses para o prazo limite de defesa da sua dissertação."},
-            {"dias": 90,  "msg": "Atenção: Faltam 3 meses para a data limite da sua defesa de dissertação."},
-            {"dias": 30,  "msg": "Urgente: Faltam 30 dias para o prazo final de defesa."}
-        ]
+            {"dias": 180, "msg": "Aviso: o prazo limite para a defesa da sua dissertação {situacao_prazo} (data limite: {data_limite}). Comece a organizar a banca e a versão final do texto com seu(sua) orientador(a)."},
+            {"dias": 90,  "msg": "Atenção: o prazo limite para a defesa da sua dissertação {situacao_prazo} (data limite: {data_limite}). Confirme com seu(sua) orientador(a) a data da defesa e a composição da banca."},
+            {"dias": 30,  "msg": "Urgente: o prazo limite para a defesa da sua dissertação {situacao_prazo} (data limite: {data_limite}). Procure a Secretaria imediatamente caso a defesa ainda não esteja agendada."},
+        ],
     },
     {
         "codigo_prazo": "VERSAO_FINAL_DEFESA",
         "nome_prazo": "Entrega de Correções Pós-Defesa",
         "descricao": "Prazo de correções exigidas pela banca (30 ou 60 dias)",
         "gatilhos": [
-            {"dias": 15, "msg": "Lembrete: Faltam 15 dias para o envio das correções da sua dissertação."},
-            {"dias": 5,  "msg": "Urgente: Faltam 5 dias para o término do prazo de envio da versão corrigida."}
-        ]
+            {"dias": 15, "msg": "Lembrete: o prazo para o envio das correções da sua dissertação {situacao_prazo} (data limite: {data_limite})."},
+            {"dias": 5,  "msg": "Urgente: o prazo para o envio da versão corrigida da sua dissertação {situacao_prazo} (data limite: {data_limite}). O não cumprimento do prazo implica reprovação, conforme o Regimento."},
+        ],
     },
     {
         "codigo_prazo": "DIPLOMA_POS_DEFESA",
         "nome_prazo": "Abertura de Processo de Diploma",
         "descricao": "Prazo de 60 dias corridos pós-defesa para inclusão de documentação no SIGAA",
         "gatilhos": [
-            {"dias": 30, "msg": "Aviso: Faltam 30 dias para encerrar o prazo limite de envio dos documentos para expedição do diploma."},
-            {"dias": 10, "msg": "Urgente: Faltam 10 dias para o prazo limite do processo de diploma."}
-        ]
-    }
+            {"dias": 30, "msg": "Aviso: o prazo para o envio dos documentos de expedição do seu diploma {situacao_prazo} (data limite: {data_limite})."},
+            {"dias": 10, "msg": "Urgente: o prazo para o envio dos documentos de expedição do seu diploma {situacao_prazo} (data limite: {data_limite})."},
+        ],
+    },
 ]
+
+# Textos antigos (com número fixo). Servem apenas para reconhecer gatilhos que
+# NUNCA foram editados pela Secretaria e podem ser atualizados com segurança.
+TEMPLATES_LEGADOS = {
+    'Atenção: Seu prazo limite para qualificação vence em 90 dias.',
+    'Urgente: Faltam 30 dias para o prazo limite da sua qualificação.',
+    'Alerta: Hoje é o prazo limite para a realização da sua qualificação.',
+    'Lembrete: A solicitação de banca de defesa deve ser submetida em breve (mínimo 30 dias antes da defesa).',
+    'Atenção: Faltam apenas 5 dias para o prazo limite de solicitação da banca examinadora.',
+    'Aviso: Faltam 6 meses para o prazo limite de defesa da sua dissertação.',
+    'Atenção: Faltam 3 meses para a data limite da sua defesa de dissertação.',
+    'Urgente: Faltam 30 dias para o prazo final de defesa.',
+    'Lembrete: Faltam 15 dias para o envio das correções da sua dissertação.',
+    'Urgente: Faltam 5 dias para o término do prazo de envio da versão corrigida.',
+    'Aviso: Faltam 30 dias para encerrar o prazo limite de envio dos documentos para expedição do diploma.',
+    'Urgente: Faltam 10 dias para o prazo limite do processo de diploma.',
+}
+
 
 DISCIPLINAS_PADRAO = [
     # ================= GRUPO 1 =================
@@ -203,28 +232,68 @@ def inicializar_perfis(db):
     db.commit()
 
 
-def inicializar_prazos_e_gatilhos(db):
+def inicializar_prazos_e_gatilhos(db, forcar_templates=False):
+    """
+    Cria os tipos de prazo e gatilhos padrão e mantém os textos em dia.
+
+    - Tipo de prazo novo: cria o tipo e todos os seus gatilhos.
+    - Tipo de prazo existente: NÃO recria gatilhos (a Secretaria pode ter
+      excluído ou desativado alguns de propósito), mas atualiza o texto dos
+      gatilhos que ainda estão com o template antigo (número fixo) ou vazio.
+    - Textos personalizados pela Secretaria são preservados.
+    - forcar_templates=True sobrescreve o texto de TODOS os gatilhos padrão
+      (use só se quiser voltar ao texto original).
+    """
     print("Verificando tipos de prazos e gatilhos de alertas padrão...")
+    atualizados = 0
+    preservados = 0
+
     for item in PRAZOS_E_GATILHOS_PADRAO:
-        tipo = db.query(models.TipoPrazo).filter(models.TipoPrazo.codigo_prazo == item["codigo_prazo"]).first()
-        if not tipo:
+        tipo = db.query(models.TipoPrazo).filter(
+            models.TipoPrazo.codigo_prazo == item["codigo_prazo"]
+        ).first()
+
+        if tipo is None:
             tipo = models.TipoPrazo(
                 codigo_prazo=item["codigo_prazo"],
                 nome_prazo=item["nome_prazo"],
-                descricao=item["descricao"]
+                descricao=item["descricao"],
             )
             db.add(tipo)
             db.commit()
             db.refresh(tipo)
-            
+
             for g in item["gatilhos"]:
-                gatilho = models.GatilhoAlerta(
+                db.add(models.GatilhoAlerta(
                     id_tipo_prazo=tipo.id_tipo_prazo,
                     dias_antecedencia=g["dias"],
-                    mensagem_template=g["msg"]
-                )
-                db.add(gatilho)
+                    mensagem_template=g["msg"],
+                ))
             db.commit()
+            continue
+
+        # Tipo já existe: só sincroniza os textos
+        for g in item["gatilhos"]:
+            gatilho = db.query(models.GatilhoAlerta).filter(
+                models.GatilhoAlerta.id_tipo_prazo == tipo.id_tipo_prazo,
+                models.GatilhoAlerta.dias_antecedencia == g["dias"],
+            ).first()
+            if gatilho is None:
+                continue  # foi removido de propósito; não recria
+
+            atual = (gatilho.mensagem_template or "").strip()
+            if forcar_templates or not atual or atual in TEMPLATES_LEGADOS:
+                if gatilho.mensagem_template != g["msg"]:
+                    gatilho.mensagem_template = g["msg"]
+                    atualizados += 1
+            elif atual != g["msg"]:
+                preservados += 1
+
+    db.commit()
+    if atualizados:
+        print(f"{atualizados} template(s) de gatilho atualizado(s) para o texto com variáveis.")
+    if preservados:
+        print(f"{preservados} template(s) personalizado(s) preservado(s).")
 
 
 def inicializar_disciplinas(db):
@@ -273,7 +342,7 @@ def vincular_perfil_usuario(db, id_usuario, nome_perfil):
         db.commit()
 
 
-def criar_banco():
+def criar_banco(forcar_templates=False):
     garantir_diretorio_banco()
     
     print("Criando tabelas no banco de dados SQLite...")
@@ -286,7 +355,7 @@ def criar_banco():
         inicializar_perfis(db)
 
         # 2. Popula os TIPOS DE PRAZOS e GATILHOS
-        inicializar_prazos_e_gatilhos(db)
+        inicializar_prazos_e_gatilhos(db, forcar_templates=forcar_templates)
 
         # 3. Popula a tabela DISCIPLINAS
         inicializar_disciplinas(db)
@@ -314,4 +383,6 @@ def criar_banco():
 
 
 if __name__ == "__main__":
-    criar_banco()
+    # python -m db.init_database                      -> uso normal
+    # python -m db.init_database --forcar-templates    -> restaura o texto padrão de todos os gatilhos
+    criar_banco(forcar_templates="--forcar-templates" in sys.argv)
