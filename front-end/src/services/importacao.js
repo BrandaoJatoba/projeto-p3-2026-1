@@ -4,7 +4,7 @@
 // - POST /importacao/discentes-basico/confirmar    → cadastra os novos aprovados
 import { useAuthStore } from '../stores/auth'
 
-const api = 'http://localhost:8000'
+import { API_URL as api } from '@/services/api'
 
 function cabecalho() {
   const authStore = useAuthStore()

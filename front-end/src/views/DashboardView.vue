@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import { useAuthStore } from '../stores/auth'
 
-const api = 'http://localhost:8000'
+import { API_URL as api } from '@/services/api'
 const authStore = useAuthStore()
 
 // Alunos que ainda estão vinculados ao programa (entram no risco de desligamento).

@@ -8,7 +8,7 @@
 // - POST /historico-alertas/{id}/reenviar      → reenvia um envio que falhou
 import { useAuthStore } from '../stores/auth'
 
-const api = 'http://localhost:8000'
+import { API_URL as api } from '@/services/api'
 
 // O máximo que a rota do histórico aceita por vez.
 const LIMITE_HISTORICO = 200

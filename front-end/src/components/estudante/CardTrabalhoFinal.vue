@@ -12,7 +12,7 @@ const props = defineProps({
 
 const emit = defineEmits(['aviso'])
 
-const api = 'http://localhost:8000'
+import { API_URL as api } from '@/services/api'
 const authStore = useAuthStore()
 
 // Texto que o backend usa quando a dissertação ainda não tem título.

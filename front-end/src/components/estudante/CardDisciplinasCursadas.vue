@@ -10,7 +10,7 @@ const props = defineProps({
 
 const emit = defineEmits(['aviso'])
 
-const api = 'http://localhost:8000'
+import { API_URL as api } from '@/services/api'
 const authStore = useAuthStore()
 
 // Valores iguais aos do backend (back-end/db/enumStatus.py).

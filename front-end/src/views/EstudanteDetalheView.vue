@@ -11,7 +11,7 @@ import CardProficiencia from '../components/estudante/CardProficiencia.vue'
 import CardArtigos from '../components/estudante/CardArtigos.vue'
 import CardTrabalhoFinal from '../components/estudante/CardTrabalhoFinal.vue'
 
-const api = 'http://localhost:8000'
+import { API_URL as api } from '@/services/api'
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
