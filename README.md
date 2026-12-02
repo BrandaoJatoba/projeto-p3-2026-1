@@ -59,16 +59,16 @@ Esta plataforma **substitui as planilhas** por um sistema web que:
 
 | Módulo | O que faz | Status |
 | :-- | :-- | :-: |
-| 🔐 **Autenticação** | Login com JWT (access + refresh token), logout com revogação de sessão, RBAC por perfil | ✅ |
+| 🔐 **Autenticação** | Login com JWT (access + refresh token), renovação automática de sessão no front-end, logout com revogação, RBAC por perfil | ✅ |
 | 👩‍🎓 **Estudantes** | Cadastro com criação atômica de dissertação, qualificação e defesa; N:N de orientadores/coorientadores; filtros e paginação | ✅ |
-| 📚 **Disciplinas e histórico** | Catálogo (grupos 1–4, naturezas) e histórico de conceitos por discente | ✅ |
+| 📚 **Disciplinas e histórico** | Catálogo (grupos 1–4, naturezas), histórico de conceitos e **desligamento automático por rendimento** (RN04) | ✅ |
 | 📝 **Requisitos obrigatórios** | Proficiência, estágio docência, artigos (Qualis), qualificação, defesa, dissertação | ✅ |
-| ⏳ **Prorrogações** | Pedidos de prorrogação com recálculo automático dos prazos | ✅ |
-| 🗓️ **Calendário** | Semestres letivos e suspensões (greves) que estendem prazos | ✅ |
+| ⏳ **Prorrogações** | Pedidos de até 6 meses (RN07) com recálculo automático dos prazos | ✅ |
+| 🗓️ **Calendário** | Semestres letivos e suspensões (greves) que estendem prazos; os dias suspensos são calculados automaticamente | ✅ |
 | ✅ **Aptidão para defesa** | Checklist automático de créditos, proficiência, estágio, qualificação e artigo | ✅ |
-| 🔔 **Alertas** | Varredura de prazos, minutas com variáveis, disparo individual/lote, reenvio, histórico | ✅ |
+| 🔔 **Alertas** | Varredura de prazos, minutas com variáveis (o texto sempre mostra a situação real do prazo), disparo individual/lote, reenvio, histórico | ✅ |
 | ⚙️ **Configuração de alertas** | Tipos de prazo e gatilhos (dias de antecedência + template) editáveis | ✅ |
-| 🧮 **Resultado de bancas** | Aplica regras do Regimento (reprovação, 2ª tentativa, prazos de versão final) | ✅ |
+| 🧮 **Resultado de bancas** | Aplica regras do Regimento: 12 créditos antes da qualificação (RN06), reprovação, 2ª tentativa e prazos de versão final | ✅ |
 | 📥 **Importação SIGAA (CSV)** | Pré-visualização classificada (novos / já cadastrados / com erro) e confirmação em lote; detecta codificação e delimitador | ✅ |
 | 📄 **Importação SIGAA (PDF)** | Leitura de relatórios em PDF | 🚧 planejado |
 | 📊 **Dashboards e relatórios (CAPES, docentes)** | Painéis consolidados | 🚧 planejado |
@@ -141,6 +141,7 @@ flowchart LR
 │   │   ├── prazos_service.py              # Recálculo (prorrogações + suspensões)
 │   │   ├── resultado_bancas_service.py    # Atas de qualificação e defesa
 │   │   ├── aptidao_service.py             # Checklist de aptidão para defesa
+│   │   ├── rendimento_service.py          # RN04: desligamento por rendimento
 │   │   ├── alerta_scanner_service.py      # Motor de varredura de alertas
 │   │   ├── importacao_discentes_service.py # Parsing/classificação do CSV do SIGAA
 │   │   ├── minuta_service.py              # Geração de minutas de e-mail
@@ -157,8 +158,11 @@ flowchart LR
 │       └── *.py                    # CRUDs (estudante, defesa, alerta, ...)
 │
 ├── front-end/                      # Aplicação Vue 3 (Vite + Tailwind + Pinia)
-│   └── src/{views,components,stores,router,services,layouts}
-└── docs/                           # Requisitos, Design (SDD) e Modelagem
+│   ├── .env.example                # VITE_API_URL
+│   └── src/
+│       ├── services/api.js         # API_URL + apiFetch (token e renovação automática)
+│       └── {views,components,stores,router,layouts}
+└── docs/                           # Requisitos, Design (SDD) e Modelagem (adicionar — ver pontos de atenção)
 ```
 
 ---
@@ -174,8 +178,9 @@ flowchart LR
 ### 1. Clonar o repositório
 
 ```bash
-git clone <URL_DO_REPOSITORIO>
-cd <NOME_DO_REPOSITORIO>
+git clone https://github.com/BrandaoJatoba/projeto-p3-2026-1.git
+cd projeto-p3-2026-1
+git checkout dev                 # branch de desenvolvimento
 ```
 
 ### 2. Back-end
@@ -198,11 +203,15 @@ py -m db.init_database           # Windows
 python -m db.init_database       # Linux/macOS
 ```
 
-**(Opcional) Carregue dados de demonstração** — 8 cenários de discentes, professores, semestres, suspensões e alertas:
+Rodar o `init_database` de novo é seguro (é idempotente): ele só completa o que falta e atualiza os textos de alerta que ainda estão no padrão antigo, **sem apagar** o que a Secretaria personalizou. Para restaurar o texto padrão de todos os gatilhos: `python -m db.init_database --forcar-templates`.
+
+**(Opcional) Carregue dados de demonstração** — 9 cenários de discentes, professores, semestres, suspensões e alertas:
 
 ```bash
 python -m db.populate_mock
 ```
+
+> 🔄 O mock ignora discentes que já existem. Para recarregar do zero, **apague `dados/database_ppgi.db`** e rode de novo os dois comandos acima.
 
 **Suba a API:**
 
@@ -222,13 +231,12 @@ uvicorn main:app --reload
 
 ```bash
 cd front-end
+cp .env.example .env             # Windows: copy .env.example .env
 npm install
 npm run dev                      # http://localhost:5173
 ```
 
-O CORS do back-end já libera `http://localhost:5173` e `http://127.0.0.1:5173`.
-
-> ℹ️ O front-end chama a API em `http://localhost:8000` (endereço fixo nos arquivos de `src/`). Para publicar, mova esse endereço para uma variável `VITE_API_URL`.
+O endereço da API vem de `VITE_API_URL` (em `front-end/.env`; padrão `http://localhost:8000`). O CORS do back-end libera `http://localhost:5173` e `http://127.0.0.1:5173`.
 
 #### Telas do front-end
 
@@ -299,6 +307,17 @@ EMAIL_REDIRECIONAR_PARA=
 
 O envio tenta até **3 vezes** com espera exponencial (1 s, 2 s) antes de registrar `FALHA`.
 
+### Front-end (`front-end/.env`)
+
+```dotenv
+VITE_API_URL=http://localhost:8000
+```
+
+- Só variáveis iniciadas por `VITE_` ficam visíveis ao código do navegador.
+- O valor é **gravado no build**: em produção, defina `VITE_API_URL` **antes** de `npm run build`.
+- Reinicie o `npm run dev` depois de alterar o `.env`.
+- O `.env` não é versionado; o `.env.example` é.
+
 ---
 
 ## 🔐 Autenticação e perfis de acesso
@@ -330,6 +349,10 @@ sequenceDiagram
 | `DISCENTE` | Estudante | Reservado ao futuro portal do aluno |
 
 As rotas de gestão usam `Depends(autorizar(["SECRETARIA", "COORDENACAO", "ADMIN"]))`.
+
+**No front-end**, toda chamada autenticada passa por `apiFetch` (`src/services/api.js`): ele envia o `Authorization`, e, se a API responder `401`, chama `POST /auth/refresh` **uma única vez** (mesmo com várias requisições simultâneas), repete a chamada original e, se a renovação falhar, limpa a sessão e leva o usuário ao `/login`. As chamadas de login e logout usam `fetch` direto.
+
+> O refresh token **não** é aceito como access token: a API devolve `401` se ele for usado em uma rota comum.
 
 ---
 
@@ -374,9 +397,9 @@ Todas as rotas (exceto login) exigem `Authorization: Bearer <token>`. A document
 | GET/POST | `/disciplinas` | Lista / cadastra disciplinas |
 | GET | `/disciplinas/codigo/{codigo}` | Busca por código (ex.: `PPGI 001`) |
 | GET/PUT/DELETE | `/disciplinas/{id}` | Detalha / edita / remove |
-| POST | `/historico-disciplinas` | Lança disciplina cursada |
+| POST | `/historico-disciplinas` | Lança disciplina cursada. **Aplica a RN04**: se o discente ATIVO atingir um critério de desligamento, o status muda automaticamente |
 | GET | `/historico-disciplinas/estudante/{id}` | Histórico do discente |
-| PUT/DELETE | `/historico-disciplinas/{id}` | Atualiza conceito/status / remove |
+| PUT/DELETE | `/historico-disciplinas/{id}` | Atualiza conceito/status (**reaplica a RN04**) / remove |
 
 </details>
 
@@ -411,11 +434,11 @@ Colunas obrigatórias do CSV: `Matrícula`, `Nome`, `Curso`, `Status` (acentos e
 | :-: | :-- | :-- |
 | POST/GET | `/qualificacoes` | Cria / lista |
 | GET | `/qualificacoes/estudante/{id}` | Por discente |
-| PUT | `/qualificacoes/{id}` | Atualiza. **Enviar `status_qualificacao` = `APROVADO`/`REPROVADO` dispara as regras do Regimento** |
+| PUT | `/qualificacoes/{id}` | Atualiza. **Enviar `status_qualificacao` = `APROVADO`/`REPROVADO` dispara as regras do Regimento** e exige ≥ 12 créditos (RN06, senão `422` sem gravar nada) |
 | POST/GET | `/defesas` | Cria / lista |
 | GET | `/defesas/dissertacao/{id}` · `/defesas/estudante/{id}` | Por dissertação / discente |
 | PUT | `/defesas/{id}` | Atualiza. **Enviar `conceito_defesa` dispara os prazos de versão final**; valida a janela de 30 dias da banca |
-| POST/GET | `/prorrogacoes` | Cria / lista (já **recalcula prazos** do aluno) |
+| POST/GET | `/prorrogacoes` | Cria / lista (já **recalcula prazos** do aluno). `quantidade_meses` de 1 a 6 (RN07, senão `422`) |
 | GET | `/prorrogacoes/estudante/{id}` | Por discente |
 | PUT/DELETE | `/prorrogacoes/{id}` | Atualiza resultado / remove (**recalcula prazos**) |
 
@@ -428,7 +451,7 @@ Colunas obrigatórias do CSV: `Matrícula`, `Nome`, `Curso`, `Status` (acentos e
 | :-: | :-- | :-- |
 | GET/POST | `/configuracoes/semestres` | Semestres letivos |
 | GET/PUT | `/configuracoes/semestres/{id}` | Detalha / atualiza |
-| GET/POST | `/configuracoes/suspensoes` | Greves e suspensões (**recalcula prazos globais**) |
+| GET/POST | `/configuracoes/suspensoes` | Greves e suspensões (**recalcula prazos globais**). Se `dias_suspensos` não vier, é calculado (início e fim contam: 01–20/11 = 20 dias); fim anterior ao início → `422` |
 | GET/PUT/DELETE | `/configuracoes/suspensoes/{id}` | Idem |
 | GET/POST | `/configuracoes/prazos` | Tipos de prazo |
 | GET/PUT | `/configuracoes/prazos/{id}` | Detalha / atualiza |
@@ -514,9 +537,29 @@ flowchart TD
 
 | Resultado | Efeito |
 | :-- | :-- |
-| `APROVADO` | Status `CONCLUIDO` |
+| `APROVADO` | Status `APROVADO` (qualificação concluída) |
 | `REPROVADO` (1ª tentativa) | `tentativa = 2`, status `AGUARDANDO_NOVA_BANCA`, **novo prazo de 3 meses** |
 | `REPROVADO` (2ª tentativa) | `REPROVADO_DEFINITIVO` e discente **DESLIGADO** |
+
+> **RN06 — pré-requisito:** o resultado (aprovado ou reprovado) só é aceito se o discente tiver **no mínimo 12 créditos** em disciplinas. Caso contrário a API responde `422` e **nada é gravado**. Ajustar só a data da banca continua permitido.
+
+### ⏳ Prorrogações (RN07)
+
+- Cada pedido pode ter de **1 a 6 meses** (a API recusa valores maiores com `422`).
+- Podem existir vários pedidos; só os `DEFERIDO` entram no cálculo.
+- A prorrogação da qualificação **não** altera o prazo da defesa (cada tipo é somado separadamente).
+
+### 📉 Desligamento por rendimento (RN04)
+
+Depois de cada lançamento no histórico de disciplinas, o sistema verifica três critérios e, se algum se aplicar a um discente `ATIVO`, altera o status:
+
+| Critério | Exemplo |
+| :-- | :-- |
+| Conceito **D** duas vezes na mesma disciplina | PPGI 002 com D em 2025.1 e 2025.2 |
+| Dois conceitos **D** no mesmo período letivo | D em duas disciplinas de 2026.1 |
+| Reprovações somando **30% dos 24 créditos** (≥ 7,2 → duas disciplinas de 4 créditos) | Duas reprovações de 4 créditos |
+
+O status aplicado é definido por `STATUS_APLICADO` em `services/rendimento_service.py` (hoje `DESLIGADO`; pode ser `PROCESSO_DESLIGAMENTO` se a coordenação preferir confirmar antes).
 
 ### 🛡️ Defesa (Art. 37 e 40)
 
@@ -540,6 +583,24 @@ flowchart LR
     S --> C6{"Artigo aprovado<br/>pelo colegiado · Qualis ≥ B2"}
     C1 & C2 & C3 & C4 & C5 & C6 --> R{{"✅ Apto para defesa"}}
 ```
+
+### 📋 Cobertura das regras de negócio (documento de requisitos)
+
+| Regra | Descrição | Status |
+| :-- | :-- | :-: |
+| RN01 | Duração máxima de 24 meses (prazos de qualificação/defesa) | 🟡 máximo coberto; **mínimo de 12 meses não é validado** |
+| RN02 | 24 créditos, mínimos e tetos por natureza | ✅ (`/aptidao`) |
+| RN03 | Aprovação com conceito A/B/C e 75% de frequência | 🟡 conceito/status registrados; **frequência não é modelada** |
+| RN04 | Desligamento por rendimento | ✅ |
+| RN05 | Estágio de docência obrigatório (1 semestre, 3 h/aula semanais) | 🟡 proposta/relatório controlados; **carga horária não validada** |
+| RN06 | 12 créditos antes da qualificação | ✅ |
+| RN07 | Prorrogação de até 6 meses, sem afetar a defesa | ✅ |
+| RN08 | Uma repetição da qualificação, em até 3 meses | ✅ |
+| RN09 | Checklist da defesa (créditos, proficiência, estágio, qualificação, artigo) | 🟡 coberto; **1º autor do artigo não é registrado** (Qualis mínimo fixo em B2) |
+| RN10 | Homologação da banca (defesa em até 30 dias do pedido) | ✅ |
+| RN11 | 30 dias para correções após aprovação | ✅ |
+| RN12 | 60 dias após aprovação condicional; descumprimento reprova | 🟡 prazo aplicado; **a verificação de vencimento ainda não está agendada** |
+| RN13 | Reprovação na defesa desliga o discente | ✅ |
 
 ---
 
@@ -583,7 +644,9 @@ flowchart TD
 | Correções pós-defesa | 15 · 5 |
 | Processo de Diploma | 30 · 10 |
 
-Tudo é editável em `/configuracoes/prazos` e `/configuracoes/gatilhos`.
+Tudo é editável em `/configuracoes/prazos` e `/configuracoes/gatilhos`. O tipo `CONCLUSAO_SIGAA` tem extrator de data, mas **não é criado por padrão**: cadastre-o (e seus gatilhos) se quiser alertar o prazo de conclusão do SIGAA.
+
+> ⚠️ **Não escreva números fixos nos textos** ("faltam 30 dias"). O gatilho dispara sempre que `dias_restantes ≤ dias_antecedencia`, inclusive em alertas atrasados, então o número real quase nunca é o do gatilho. Use `{situacao_prazo}` e `{data_limite}`: o assunto e o corpo do e-mail passam a dizer a mesma coisa. Os textos padrão (em `db/init_database.py`) já seguem essa regra.
 
 ### Minutas e variáveis de template
 
@@ -691,6 +754,8 @@ erDiagram
 | :-- | :-- |
 | Status do estudante | `ATIVO`, `TRANCADO`, `PROCESSO DE DESLIGAMENTO`, `DESLIGADO`, `PÓS DEFESA`, `TITULADO` |
 | Natureza da disciplina | `BASICAS`, `ELETIVAS`, `TOPICOS_ESPECIAIS`, `ESTUDO_DIRIGIDO`, `DOCENCIA` |
+| Status da defesa | `PENDENTE`, `EM_HOMOLOGACAO`, `DEFENDIDA`, `AGUARDANDO_VERSAO_FINAL`, `CONCLUIDO`, `CANCELADO`, `REPROVADO_DEFINITIVO`, `REPROVADO_POR_PRAZO` |
+| Status da qualificação | `PENDENTE`, `APROVADO`, `REPROVADO`, `DISPENSA`, `AGUARDANDO_NOVA_BANCA`, `REPROVADO_DEFINITIVO`, `REPROVADO_POR_PRAZO` *(este último é da defesa — ver pontos de atenção)* |
 | Conceito de defesa | `APROVADO`, `APROVADO_CONDICIONALMENTE`, `REPROVADO` |
 | Resultado de prorrogação | `DEFERIDO`, `INDEFERIDO`, `EM ANÁLISE` |
 | Qualis | `A1`–`A4`, `B1`–`B5`, `C` |
@@ -699,18 +764,19 @@ erDiagram
 
 ## 🧪 Dados de demonstração (mock)
 
-`python -m db.populate_mock` cria cenários que exercitam as regras reais do sistema (os prazos **não** são digitados à mão: são recalculados pelo `prazos_service`):
+`python -m db.populate_mock` cria **9 discentes** que exercitam as regras reais do sistema (os prazos **não** são digitados à mão: são recalculados pelo `prazos_service`). Os dados respeitam RN04, RN06 e RN07. Data de referência: **30/11/2026**.
 
 | Cenário | O que demonstra |
 | :-- | :-- |
-| Ingressante recente com 1 coorientador | Cursando disciplinas, SIGAA vazio |
-| Reta final, banca solicitada | Defesa prorrogada em 6 meses, 2 coorientadores |
-| Titulada que ingressou antes da greve | Recebe **+45 dias** de suspensão |
-| Reprovada na 1ª qualificação, aprovada na 2ª | Fluxo de tentativa 2; SIGAA divergente |
-| Desligada | Conceito D duas vezes + reprovação definitiva |
-| Qualificação vencendo | Prorrogação deferida + novo pedido em análise |
-| Ingressou depois das suspensões | **Não** recebe dias extras |
-| Pós-defesa condicional | Aguardando versão final (60 dias) |
+| Ana — ingressante recente, 1 coorientador | Cursando disciplinas; qualificação `PENDENTE`; SIGAA vazio |
+| Bruno — reta final, banca solicitada | Defesa prorrogada em 6 meses; 2 coorientadores; apto para a defesa |
+| Carla — titulada | Marcos concluídos: prazos congelados, sem alertas |
+| Diego — reprovado na 1ª qualificação, aprovado na 2ª | Fluxo de tentativa 2; falta artigo; alerta com status `FALHA` |
+| Elisa — desligada | Conceito D duas vezes (RN04) + reprovação definitiva |
+| Gustavo — qualificação vence em ~12 dias | Prorrogação de 4 meses deferida + novo pedido em análise; alerta pendente |
+| Helena — ingressou depois das greves | **Não** recebe dias extras |
+| Igor — pós-defesa condicional | Aguardando versão final (60 dias); alertas de versão final e diploma |
+| Joana — atrasada | Ingressou antes da greve (**+45 dias**) e ainda assim está com a defesa vencida: alerta `CRITICO` |
 
 Use `GET /alertas/pendentes?data_referencia=2026-11-30` para ver o motor em ação com a data de referência dos mocks.
 
@@ -728,15 +794,19 @@ Use `GET /alertas/pendentes?data_referencia=2026-11-30` para ver o motor em aç�
 - [x] Envio SMTP com modo console e redirecionamento de testes
 - [x] Importação de discentes via CSV do SIGAA (prévia + confirmação)
 - [x] Renovação de sessão (`POST /auth/refresh`)
-- [x] Front-end Vue com rotas protegidas por perfil
+- [x] Front-end Vue com rotas protegidas por perfil, endereço da API por `VITE_API_URL` e renovação automática de token
+- [x] Regras RN04 (rendimento), RN06 (12 créditos) e RN07 (prorrogação ≤ 6 meses)
+- [x] Validação e cálculo automático de `dias_suspensos`
+- [x] Textos de alerta com variáveis e `init_database` idempotente
 
 **🚧 Em andamento / próximos passos**
 - [ ] Importação de PDF do SIGAA (o CSV já está pronto)
-- [ ] Usar `POST /auth/refresh` no front-end (hoje o token expira em 60 min sem renovação automática)
 - [ ] Endpoint de dashboard consolidado por aluno (`GET /dashboard/aluno/{id}`) e card de "Ações necessárias" (alunos sem orientador/prazos)
 - [ ] Agendamento (cron) do envio automático e da rotina de vencimento de versão final
 - [ ] Relatórios CAPES e de docentes
-- [ ] Testes automatizados e CI
+- [ ] Testes automatizados (`pytest`) e CI (GitHub Actions) com build e lint do front-end
+- [ ] Segredos por variável de ambiente (`SECRET_KEY`, senhas iniciais, CORS)
+- [ ] Regras parciais: duração mínima (RN01), frequência (RN03), carga horária (RN05), 1º autor (RN09)
 - [ ] Migrações com Alembic
 
 **🔭 Futuro**
@@ -753,15 +823,18 @@ Itens identificados na revisão do código e confirmados com testes de integraç
 
 | # | Ponto | Onde |
 | :-: | :-- | :-- |
-| 1 | `SECRET_KEY` e as senhas iniciais (`senha123`) estão fixas no código — ler de variável de ambiente antes do deploy | `security.py`, `db/init_database.py` |
-| 2 | O arquivo `back-end/dados/database_ppgi.db` está versionado no Git. Remova-o do índice (`git rm --cached`) e adicione `dados/*.db` ao `.gitignore`; cada pessoa gera o seu com `init_database` | repositório |
-| 3 | O front-end usa `http://localhost:8000` fixo (41 ocorrências) e ainda não renova o access token com `/auth/refresh` | `front-end/src/` |
-| 4 | `codigo_disciplina` não é `UNIQUE` no banco (a API já devolve 409 em duplicatas, mas o banco não impede) | `db/models.py` |
-| 5 | `verificar_vencimento_entregas_finais()` existe mas nenhuma rotina agenda sua execução | `services/resultado_bancas_service.py` |
+| 1 | `SECRET_KEY` e as senhas iniciais (`senha123`) estão fixas no código — ler de variável de ambiente antes de qualquer deploy | `security.py`, `db/init_database.py` |
+| 2 | `back-end/dados/database_ppgi.db` está versionado no Git. Remova-o do índice (`git rm --cached`) e adicione `dados/*.db` ao `.gitignore`; cada pessoa gera o seu com `init_database` (o arquivo contém dados de desenvolvimento e tokens de sessão) | repositório |
+| 3 | O CORS aceita só `localhost:5173` (fixo). Em produção, leia as origens permitidas de uma variável de ambiente | `main.py` |
+| 4 | `codigo_disciplina` não é `UNIQUE` no banco (a API devolve 409 em duplicatas, mas o banco não impede) | `db/models.py` |
+| 5 | `verificar_vencimento_entregas_finais()` existe, mas nada agenda sua execução (RN12) | `services/resultado_bancas_service.py` |
 | 6 | Constantes de prazo valem **17/23** meses, mas o docstring de `calcular_prazos_iniciais` cita 18/24 | `services/academic_tracking_service.py` |
-| 7 | No mock, a titulada "que recebe +45 dias" não mostra o efeito, pois suas etapas já estão encerradas e não são recalculadas | `db/populate_mock.py` |
-| 8 | A modelagem em `docs/` está **desatualizada** em pontos (ex.: `id_orientador` em `ESTUDANTES`, hoje N:N; `/auth/me`, `/dashboard` ainda não existem) | `docs/` |
+| 7 | RN04: confirmar com a coordenação o status aplicado (`STATUS_APLICADO`) e a leitura de "30% dos créditos"; a resposta da API não informa que houve desligamento (só o log) | `services/rendimento_service.py` |
+| 8 | A pasta `docs/` citada neste README não existe no repositório e os documentos originais estão **desatualizados** (ex.: `id_orientador` em `ESTUDANTES`, hoje N:N; `/auth/me` e `/dashboard` não existem) | `docs/` |
 | 9 | `SubmissaoArtigo.qualis` (`String(2)`) e `tipo` (`String(10)`) são menores que alguns valores dos enums (ex.: `CAPÍTULO DE LIVRO`); o SQLite não impõe o limite, outros bancos impõem | `db/models.py` |
+| 10 | `npm run lint` aponta erros (variáveis não usadas em `catch (erro)`, parâmetro `from` em `router.beforeEach`, fallback `?? {}` desnecessário em `api.js`) | `front-end/src/` |
+| 11 | `StatusQualificacao.REPROVADO_POR_PRAZO` não é usado pela qualificação (o valor pertence à defesa, que já o tem em `StatusDefesa`); remova-o do enum e de `STATUS_QUALIFICACAO_ENCERRADA` | `db/enumStatus.py`, `services/prazos_service.py` |
+| 12 | Não há testes automatizados nem CI. Aviso de depreciação do Starlette: `HTTP_422_UNPROCESSABLE_ENTITY` → `HTTP_422_UNPROCESSABLE_CONTENT` | repositório |
 
 ---
 
@@ -777,10 +850,14 @@ Itens identificados na revisão do código e confirmados com testes de integraç
    - Nomes em **português**; funções CRUD no padrão `criar_`, `buscar_`/`obter_`, `listar_`, `atualizar_`, `deletar_`.
    - Use `model_dump(exclude_unset=True)` em atualizações parciais.
    - Proteja novas rotas com `Depends(autorizar(PERFIS_GESTAO))`.
+   - **Front-end:** use sempre `apiFetch` (nunca `fetch` com URL fixa) e o endereço vem de `API_URL` (`VITE_API_URL`).
+   - **Regras do Regimento** ficam em constantes nomeadas no serviço (`MINIMO_CREDITOS_PARA_QUALIFICACAO`, `STATUS_APLICADO`...), com o número da RN no comentário.
+   - Mensagens de commit no padrão `feat:`, `fix:`, `refactor:`, `docs:`.
 3. **Para adicionar um novo recurso:** modelo em `db/models.py` → schemas em `schemas.py` → CRUD em `db/` → router em `rotas/` → registre em `main.py`.
 4. **Para um novo tipo de prazo com alerta:** cadastre o `TipoPrazo`, crie o extrator de data em `alerta_scanner_service.EXTRATORES_DATA` e adicione os gatilhos.
 5. **Alterou o modelo?** O projeto não usa Alembic: crie um script de migração pontual como `db/migrar_historico_alertas.py` (idempotente) ou recrie o banco em desenvolvimento.
-6. Abra um **Pull Request** descrevendo o que mudou e como testar.
+6. **Antes do Pull Request:** suba a API (`uvicorn main:app --reload`) e teste as rotas alteradas no Swagger; no front-end, rode `npm run build` e `npm run lint`.
+7. Abra um **Pull Request** para a branch `dev` descrevendo o que mudou e como testar.
 
 ---
 

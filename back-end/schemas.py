@@ -683,7 +683,7 @@ class ProrrogacaoUpdate(BaseModel):
     """Schema para atualização parcial de dados da prorrogação (PATCH/PUT)."""
     id_estudante: Optional[int] = None
     tipo_prazo: Optional[enumStatus.TipoPrazoProrrogacao] = None
-    quantidade_meses: Optional[int] = Field(None, gt=0, le=6, le=6)
+    quantidade_meses: Optional[int] = Field(None, gt=0, le=6)
     data_pedido: Optional[date] = None
     resultado_pedido: Optional[enumStatus.ResultadoPedidoProrrogacao] = None
 
