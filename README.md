@@ -4,7 +4,7 @@
 
 **Chega de planilhas: prazos, requisitos e alertas dos discentes de pós-graduação em um só lugar.**
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API%20REST-009688?logo=fastapi&logoColor=white)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-ORM-D71F00)
 ![SQLite](https://img.shields.io/badge/SQLite-Banco%20de%20Dados-003B57?logo=sqlite&logoColor=white)
