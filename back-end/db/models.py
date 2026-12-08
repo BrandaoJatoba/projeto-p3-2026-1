@@ -311,7 +311,7 @@ class SubmissaoArtigo(Base):
     status_comprovante = Column(String(20))
     data_entrega = Column(Date)
     qualis = Column(String(2))
-    tipo = Column(String(10))
+    tipo = Column(String(20))
     status_validacao_colegiado = Column(String(20))
 
 # -- Requisito 4: Dissertação -- #
