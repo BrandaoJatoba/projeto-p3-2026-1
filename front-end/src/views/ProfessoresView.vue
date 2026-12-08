@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import BaseButton from '../components/BaseButton.vue'
+import { API_URL as api, apiFetch } from '@/services/api'
 
 const authStore = useAuthStore()
 const professores = ref([])
@@ -79,7 +80,7 @@ async function buscarProfessores() {
   erro.value = false
 
   try {
-    const resposta = await fetch('http://localhost:8000/professores?limit=200', {
+    const resposta = await apiFetch(`${api}/professores?limit=200`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
     })
 
@@ -125,11 +126,11 @@ async function salvarProfessor() {
 
   salvando.value = true
   const url = editando
-    ? `http://localhost:8000/professores/${editandoId.value}`
-    : 'http://localhost:8000/professores'
+    ? `${api}/professores/${editandoId.value}`
+    : `${api}/professores`
 
   try {
-    const resposta = await fetch(url, {
+    const resposta = await apiFetch(url, {
       method: editando ? 'PUT' : 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -165,7 +166,7 @@ async function excluirProfessor(professor) {
   excluindo.value[professor.id_professor] = true
 
   try {
-    const resposta = await fetch(`http://localhost:8000/professores/${professor.id_professor}`, {
+    const resposta = await apiFetch(`${api}/professores/${professor.id_professor}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${authStore.token}` },
     })

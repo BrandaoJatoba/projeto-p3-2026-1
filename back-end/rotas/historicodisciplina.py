@@ -10,6 +10,7 @@ from schemas import (
     HistoricoDisciplinaResponse
 )
 from security import autorizar
+from services.rendimento_service import aplicar_desligamento_por_rendimento
 
 PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
 
@@ -29,6 +30,7 @@ def criar_historico(
     """
     try:
         novo_historico = crud_historicodisciplina.criar_historico_disciplina(db, historico_in)
+        aplicar_desligamento_por_rendimento(db, novo_historico.id_estudante)  # RN04
         return novo_historico
     except IntegrityError:
         db.rollback()
@@ -62,6 +64,7 @@ def atualizar_historico(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Registro de histórico não encontrado."
             )
+        aplicar_desligamento_por_rendimento(db, historico_atualizado.id_estudante)  # RN04
         return historico_atualizado
     
     except IntegrityError:

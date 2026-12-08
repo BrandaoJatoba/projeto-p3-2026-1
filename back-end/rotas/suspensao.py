@@ -53,7 +53,24 @@ def atualizar_suspensao(
     usuario_atual = Depends(autorizar(PERFIS_GESTAO))
 ):
     dados_atualizacao = dados.model_dump(exclude_unset=True)
-    
+
+    existente = suspensao.buscar_suspensao(db=db, id_suspensao=id_suspensao)
+    if not existente:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Suspensão não encontrada para atualização.")
+
+    # Valida e recalcula usando o que já está salvo + o que chegou na requisição
+    inicio = dados_atualizacao.get("data_inicio_suspensao", existente.data_inicio_suspensao)
+    fim = dados_atualizacao.get("data_fim_suspensao", existente.data_fim_suspensao)
+    if inicio and fim:
+        if fim < inicio:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="A data de fim da suspensão não pode ser anterior à data de início.",
+            )
+        mudou_datas = "data_inicio_suspensao" in dados_atualizacao or "data_fim_suspensao" in dados_atualizacao
+        if mudou_datas and dados_atualizacao.get("dias_suspensos") is None:
+            dados_atualizacao["dias_suspensos"] = (fim - inicio).days + 1
+
     registro_atualizado = suspensao.atualizar_suspensao(
         db=db, 
         id_suspensao=id_suspensao, 

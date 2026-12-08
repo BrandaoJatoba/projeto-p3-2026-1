@@ -1,52 +1,6 @@
 """
 Motor de varredura de alertas (Alert Engine).
 
-    Varre gatilhos ativos x estudantes elegíveis e devolve os alertas pendentes.
-    Para cada aluno e tipo de prazo, considera só o gatilho mais próximo do prazo
-    (menor dias_antecedencia com dias_restantes <= dias_antecedencia, inclui vencidos);
-    se esse gatilho já tem registro ENVIADO no histórico, o prazo não aparece.
-
-"""
-
-from datetime import date
-from typing import Optional
-
-# Faixas de urgência (em dias restantes até o prazo)
-LIMITE_CRITICO = 7
-LIMITE_ATENCAO = 30
-
-
-def classificar_urgencia(dias_restantes: int) -> str:
-    """
-    Classifica a urgência de um alerta:
-    - CRITICO: 7 dias ou menos (inclui prazos já vencidos, com valor negativo)
-    - ATENCAO: de 8 a 30 dias
-    - PREVENTIVO: mais de 30 dias
-    """
-    if dias_restantes <= LIMITE_CRITICO:
-        return "CRITICO"
-
-    if dias_restantes <= LIMITE_ATENCAO:
-        return "ATENCAO"
-
-    return "PREVENTIVO"
-
-def calcular_dias_restantes(data_limite: date, hoje: Optional[date] = None) -> int:
-    """
-    Retorna quantos dias faltam até data_limite.
-    Valor negativo = prazo já vencido (ex.: -3 significa 'venceu há 3 dias').
-
-    `hoje` é opcional para permitir testes com datas fixas;
-    se não for informado, usa a data atual.
-    """
-    if hoje is None:
-        hoje = date.today()
-
-    return (data_limite - hoje).days
-
-"""
-Motor de varredura de alertas (Alert Engine).
-
 Cruza os gatilhos ativos com as datas-limite acadêmicas dos discentes
 e monta a lista de alertas pendentes para a Central de Alertas.
 

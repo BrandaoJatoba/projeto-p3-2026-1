@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import BaseButton from '../components/BaseButton.vue'
 import { useAuthStore } from '../stores/auth'
+import { API_URL as api, apiFetch } from '@/services/api'
 
 const authStore = useAuthStore()
 const route = useRoute()
@@ -261,7 +262,7 @@ async function cadastrarEstudante() {
   if (novoEstudante.value.prazo_conclusao_sigaa) payload.prazo_conclusao_sigaa = novoEstudante.value.prazo_conclusao_sigaa
 
   try {
-    const resposta = await fetch('http://localhost:8000/estudantes/', {
+    const resposta = await apiFetch(`${api}/estudantes/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -452,7 +453,7 @@ watch(
 
 async function buscarSemestres() {
   try {
-    const resposta = await fetch('http://localhost:8000/configuracoes/semestres', {
+    const resposta = await apiFetch(`${api}/configuracoes/semestres`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
     })
     if (!resposta.ok) return
@@ -464,7 +465,7 @@ async function buscarSemestres() {
 
 async function buscarProfessores() {
   try {
-    const resposta = await fetch('http://localhost:8000/professores?limit=200', {
+    const resposta = await apiFetch(`${api}/professores?limit=200`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
     })
     if (!resposta.ok) return
@@ -502,7 +503,7 @@ async function buscarEstudantes() {
     parametros.set('eh_bolsista', filtroBolsa.value)
   }
   try {
-    const resposta = await fetch(`http://localhost:8000/estudantes?${parametros}`, {
+    const resposta = await apiFetch(`${api}/estudantes?${parametros}`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
     })
     if (numeroRequisicao !== ultimaRequisicao) return

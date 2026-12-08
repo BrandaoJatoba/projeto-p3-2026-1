@@ -26,6 +26,11 @@ def cadastrar_disciplina(
     usuario=Depends(autorizar(PERFIS_GESTAO)),
 ):
     """Cadastra uma nova disciplina no sistema."""
+    if crud_disciplina.buscar_disciplina_por_codigo(db_connection, dados.codigo_disciplina):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Já existe uma disciplina com o código {dados.codigo_disciplina}.",
+        )
     try:
         # Passando os novos atributos para o CRUD
         disciplina = crud_disciplina.criar_disciplina(

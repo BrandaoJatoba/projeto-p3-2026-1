@@ -31,6 +31,8 @@ STATUS_DEFESA_ENCERRADA = {
     enumStatus.StatusDefesa.CONCLUIDO.value,
     enumStatus.StatusDefesa.AGUARDANDO_VERSAO_FINAL.value,
     enumStatus.StatusDefesa.CANCELADO.value,
+    enumStatus.StatusDefesa.REPROVADO_DEFINITIVO.value,
+    enumStatus.StatusDefesa.REPROVADO_POR_PRAZO.value,
 }
 
 def _calcular_dias_suspensao_aplicaveis(

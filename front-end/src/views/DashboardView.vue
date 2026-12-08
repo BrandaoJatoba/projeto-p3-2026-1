@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import { useAuthStore } from '../stores/auth'
 
-const api = 'http://localhost:8000'
+import { API_URL as api, apiFetch } from '@/services/api'
 const authStore = useAuthStore()
 
 // Alunos que ainda estão vinculados ao programa (entram no risco de desligamento).
@@ -91,7 +91,7 @@ function cabecalho() {
 }
 
 async function buscarJson(caminho) {
-  const resposta = await fetch(`${api}${caminho}`, { headers: cabecalho() })
+  const resposta = await apiFetch(`${api}${caminho}`, { headers: cabecalho() })
   if (resposta.status === 401) throw new Error('sessao')
   if (resposta.status === 404) return []
   if (!resposta.ok) throw new Error(`${caminho} ${resposta.status}`)

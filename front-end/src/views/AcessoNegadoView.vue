@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth' // Ajuste o caminho se necessário
+import { API_URL as api } from '@/services/api'
 
 const router = useRouter()
 const authStore = useAuthStore() // Instancia a sua store
@@ -16,7 +17,7 @@ const refreshToken = localStorage.getItem('refresh_token')
 
   try {
     if (accessToken && refreshToken) {
-      await fetch('http://localhost:8000/logout', { 
+      await fetch(`${api}/logout`, { 
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -37,6 +37,14 @@ class SuspensaoCalendarioBase(BaseModel):
 # Schema para criação (POST) - Exige o id_semestre
 class SuspensaoCalendarioCreate(SuspensaoCalendarioBase):
     id_semestre: int = Field(..., description="ID do semestre letivo associado")
+    @model_validator(mode="after")                      # ← novo, com o mesmo recuo do campo acima
+    def validar_e_calcular_dias(self):
+        if self.data_fim_suspensao is not None:
+            if self.data_fim_suspensao < self.data_inicio_suspensao:
+                raise ValueError("A data de fim da suspensão não pode ser anterior à data de início.")
+            if self.dias_suspensos is None:
+                self.dias_suspensos = (self.data_fim_suspensao - self.data_inicio_suspensao).days + 1
+        return self
 
 # Schema para atualização (PUT/PATCH) - Torna todos os campos opcionais
 class SuspensaoCalendarioUpdate(BaseModel):
@@ -660,7 +668,7 @@ class ProrrogacaoBase(BaseModel):
         ...,
         description="Tipo de prazo da prorrogação"
     )
-    quantidade_meses: int = Field(..., gt=0, description="Quantidade de meses da prorrogação")
+    quantidade_meses: int = Field(..., gt=0, le=6, description="Quantidade de meses da prorrogação")
     data_pedido: date = Field(..., description="Data do pedido de prorrogação")
     resultado_pedido: Optional[enumStatus.ResultadoPedidoProrrogacao] = Field(
         default=None,
@@ -675,7 +683,7 @@ class ProrrogacaoUpdate(BaseModel):
     """Schema para atualização parcial de dados da prorrogação (PATCH/PUT)."""
     id_estudante: Optional[int] = None
     tipo_prazo: Optional[enumStatus.TipoPrazoProrrogacao] = None
-    quantidade_meses: Optional[int] = Field(None, gt=0)
+    quantidade_meses: Optional[int] = Field(None, gt=0, le=6)
     data_pedido: Optional[date] = None
     resultado_pedido: Optional[enumStatus.ResultadoPedidoProrrogacao] = None
 

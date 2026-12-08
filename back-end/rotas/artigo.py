@@ -111,16 +111,16 @@ def atualizar_submissao_artigo(
 
 
 @router.delete(
-    "/{id_submissao}",
+    "/{id_artigo}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def deletar_submissao_artigo(
-    id_submissao: int,
+    id_artigo: int,
     db_connection: Session = Depends(get_db),
     usuario=Depends(autorizar(PERFIS_GESTAO)),
 ):
     """Remove um registro de submissão de artigo pelo ID da submissão."""
-    sucesso = crud_artigo.deletar_submissao_artigo(db_connection, id_submissao)
+    sucesso = crud_artigo.deletar_submissao_artigo(db_connection, id_artigo)
     if not sucesso:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

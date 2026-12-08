@@ -10,7 +10,7 @@ const props = defineProps({
 
 const emit = defineEmits(['aviso'])
 
-const api = 'http://localhost:8000'
+import { API_URL as api, apiFetch } from '@/services/api'
 const authStore = useAuthStore()
 
 // Valores iguais aos do backend (back-end/db/enumStatus.py).
@@ -86,7 +86,7 @@ async function buscarArtigos() {
   carregando.value = true
   erro.value = ''
   try {
-    const resposta = await fetch(`${api}/artigos/estudante/${props.idEstudante}`, {
+    const resposta = await apiFetch(`${api}/artigos/estudante/${props.idEstudante}`, {
       headers: cabecalho(),
     })
     if (resposta.status === 404) {
@@ -164,7 +164,7 @@ async function salvar() {
 
   salvando.value = true
   try {
-    const resposta = await fetch(url, {
+    const resposta = await apiFetch(url, {
       method: editando ? 'PUT' : 'POST',
       headers: { ...cabecalho(), 'Content-Type': 'application/json' },
       body: JSON.stringify(dados),

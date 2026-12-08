@@ -13,7 +13,6 @@ quando falha. Quem chama (o disparo em lote) decide se registra FALHA e segue
 para o próximo aluno.
 """
 
-from logging import config
 import os
 import smtplib
 import ssl

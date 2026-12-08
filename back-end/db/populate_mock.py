@@ -2,7 +2,16 @@
 Carga inicial de dados sintéticos (mock) para desenvolvimento.
 
 Pré-requisito: rodar o init_database.py antes (perfis, gatilhos e disciplinas).
-Data de referência dos cenários: novembro/2026.
+Data de referência dos cenários: 30/11/2026 (use GET /alertas/pendentes?data_referencia=2026-11-30).
+
+Cenários cobertos (9 discentes): ingressante, reta final, titulada, 2ª qualificação,
+desligada (RN04), qualificação vencendo, ingresso após as greves, pós-defesa condicional
+e discente atrasada (defesa vencida mesmo com os +45 dias da greve).
+
+Os prazos NÃO são digitados à mão: cada discente nasce com os prazos regimentais e, no
+fim, o prazos_service recalcula tudo com prorrogações e suspensões.
+Os dados respeitam as regras do sistema (RN04, RN06, RN07): ex.: quem tem qualificação
+concluída/reprovada tem >= 12 créditos aprovados; prorrogações têm no máximo 6 meses.
 
 Os prazos NÃO são digitados à mão: cada estudante nasce com os prazos regimentais
 (AcademicTrackingService) e, no fim, o prazos_service recalcula tudo com
@@ -125,7 +134,7 @@ ESTUDANTES = [
         ],
     },
     {
-        "cenario": "Titulada; ingressou ANTES da greve de 2024 (recebe +45 dias)",
+        "cenario": "Titulada: todos os marcos concluídos (prazos congelados, sem alertas)",
         "matricula": "20241003", "nome": "Carla Mendes Rocha",
         "status": E.StatusEstudanteEnum.TITULADO, "semestre": "2024.1",
         "prof": 2, "bolsista": False, "sigaa": date(2026, 4, 15),
@@ -171,7 +180,7 @@ ESTUDANTES = [
         "status": E.StatusEstudanteEnum.DESLIGADO, "semestre": "2023.2",
         "prof": 4, "bolsista": False, "sigaa": None,
         "titulo": "Modelagem de Sistemas de Tempo Real",
-        "disciplinas": {"BASICAS": 1, "ELETIVAS": 1},
+        "disciplinas": {"BASICAS": 1, "ELETIVAS": 2},
         "extras": [
             {"codigo": "PPGI 002", "semestre": "2023.2", "conceito": "D", "status": "REPROVADO"},
             {"codigo": "PPGI 002", "semestre": "2024.1", "conceito": "D", "status": "REPROVADO"},
@@ -185,7 +194,7 @@ ESTUDANTES = [
         "defesa": {"status_defesa": "CANCELADO"},
     },
     {
-        "cenario": "Qualificação vence em dias: prorrogação deferida + novo pedido em análise (com coorientador)",
+        "cenario": "Qualificação vence em ~12 dias: prorrogação de 4 meses deferida + novo pedido em análise (com coorientador)",
         "matricula": "20251006", "nome": "Gustavo Pereira Costa",
         "status": E.StatusEstudanteEnum.ATIVO, "semestre": "2025.1",
         "prof": 5, "coorientadores": [4], "bolsista": True, "sigaa": None,
@@ -198,7 +207,7 @@ ESTUDANTES = [
         "qualificacoes": [{"tentativa": 1, "status": "PENDENTE",
                            "data_realizacao": None}],
         "prorrogacoes": [
-            {"tipo": "QUALIFICACAO", "meses": 2, "pedido": date(2026, 8, 20), "resultado": "DEFERIDO"},
+            {"tipo": "QUALIFICACAO", "meses": 4, "pedido": date(2026, 8, 20), "resultado": "DEFERIDO"},
             {"tipo": "QUALIFICACAO", "meses": 3, "pedido": date(2026, 11, 5), "resultado": "EM ANÁLISE"},
         ],
     },
@@ -237,14 +246,28 @@ ESTUDANTES = [
                    "status_processo_diploma": "PENDENTE"},
         "prorrogacoes": [{"tipo": "DEFESA", "meses": 3, "pedido": date(2026, 5, 20), "resultado": "DEFERIDO"}],
     },
+    {
+        "cenario": "Atrasada: ingressou ANTES da greve de 2024 (recebe +45 dias) e a defesa segue vencida; sem artigo (alerta CRÍTICO)",
+        "matricula": "20241009", "nome": "Joana Ribeiro Matos",
+        "status": E.StatusEstudanteEnum.ATIVO, "semestre": "2024.1",
+        "prof": 1, "bolsista": False, "sigaa": None,
+        "titulo": "Recomendação de Artigos Científicos com Grafos de Conhecimento",
+        "disciplinas": {"BASICAS": 2, "ELETIVAS": 3},
+        "proficiencia": {"status": "ENTREGUE", "data": date(2024, 10, 8), "sigaa": True},
+        "estagio": {"status_proposta": "APROVADA", "data_entrega_proposta": date(2024, 9, 12),
+                    "status_relatorio": "APROVADO", "data_entrega_relatorio": date(2025, 3, 7),
+                    "semestre": "2024.2", "supervisor": 1},
+        "qualificacoes": [{"tentativa": 1, "status": "APROVADO",
+                           "data_realizacao": date(2025, 6, 10)}],
+    },
 ]
 
 # (matrícula, código do prazo, dias de antecedência, status, data de envio)
+# O 30 dias do Gustavo NÃO está aqui de propósito: ele aparece como alerta pendente.
 ALERTAS = [
-    ("20251006", "QUALIFICACAO", 90, "ENVIADO", datetime(2026, 8, 14, 8, 0)),
-    ("20251006", "QUALIFICACAO", 30, "ENVIADO", datetime(2026, 10, 13, 8, 0)),
+    ("20251006", "QUALIFICACAO", 90, "ENVIADO", datetime(2026, 9, 14, 8, 0)),
     ("20251004", "QUALIFICACAO", 30, "FALHA", datetime(2026, 8, 3, 8, 0)),
-    ("20242008", "DEFESA", 30, "ENVIADO", datetime(2026, 10, 13, 8, 0)),
+    ("20242008", "DEFESA", 30, "ENVIADO", datetime(2026, 9, 14, 8, 0)),
 ]
 
 
@@ -353,7 +376,7 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
 
     # --- Qualificação(ões) e Defesa, com prazos regimentais iniciais ---
     prazos = AcademicTrackingService.calcular_prazos_iniciais(sem.data_inicio_real)
-    for q in spec.get("qualificacoes", [{"tentativa": 1, "status": "APROVADO",
+    for q in spec.get("qualificacoes", [{"tentativa": 1, "status": "PENDENTE",
                                           "data_realizacao": None}]):
         db.add(models.Qualificacao(
             id_dissertacao=diss.id_dissertacao,
@@ -463,6 +486,14 @@ def _carregar_alertas(db: Session):
         ja_existe = db.query(models.HistoricoAlertaEnviado).filter_by(
             id_estudante=est.id_estudante, id_gatilho=gatilho.id_gatilho).first()
         if not ja_existe:
+            tipo = db.get(models.TipoPrazo, gatilho.id_tipo_prazo)
+            assunto = f"PPGI/UFAL – Prazo de {tipo.nome_prazo} vence em {dias} dias"
+            corpo = (
+                f"Prezado(a) {est.nome_discente},\n\n"
+                f"Aviso: o prazo de {tipo.nome_prazo} vence em {dias} dias.\n\n"
+                "Em caso de dúvidas, entre em contato com a Secretaria do PPGI.\n\n"
+                "Atenciosamente,\nSecretaria do PPGI/UFAL"
+            )
             db.add(models.HistoricoAlertaEnviado(
                 id_estudante=est.id_estudante,
                 id_gatilho=gatilho.id_gatilho,
@@ -470,6 +501,8 @@ def _carregar_alertas(db: Session):
                 destinatario_email=est.email,
                 emails_cc=_obter_emails_cc_estudante(db, est.id_estudante),
                 status_envio=status,
+                assunto=assunto,
+                corpo_mensagem=corpo,
             ))
     db.commit()
 
@@ -510,7 +543,8 @@ def criar_mock_data(db: Session):
         qual = (db.query(models.Qualificacao).filter_by(id_dissertacao=diss.id_dissertacao)
                 .order_by(models.Qualificacao.tentativa.desc()).first())
         defesa = db.query(models.Defesa).filter_by(id_dissertacao=diss.id_dissertacao).first()
-        print(f"  {est.matricula} {est.nome_discente:<26} qualif: {qual.prazo_maximo_qualificacao} | "
+        print(f"  {est.matricula} {est.nome_discente:<26} [{est.status_atual.value:<9}] "
+              f"qualif: {qual.prazo_maximo_qualificacao} ({qual.status_qualificacao}) | "
               f"defesa: {defesa.prazo_maximo_defesa} | sigaa: {est.prazo_conclusao_sigaa}")
         print(f"      -> {spec['cenario']}")
 

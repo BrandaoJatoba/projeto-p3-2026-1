@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import BaseButton from '../components/BaseButton.vue' // <-- Importando o botão
+import { API_URL as api, apiFetch } from '@/services/api'
 
 const idSemestreSuspensao = ref('')
 const motivoSuspensao = ref('')
@@ -84,12 +85,12 @@ async function cadastrarSuspensao() {
 
   const editando = editandoSuspensaoId.value !== null
   const url = editando
-    ? `http://localhost:8000/configuracoes/suspensoes/${editandoSuspensaoId.value}`
-    : 'http://localhost:8000/configuracoes/suspensoes'
+    ? `${api}/configuracoes/suspensoes/${editandoSuspensaoId.value}`
+    : `${api}/configuracoes/suspensoes`
   const metodo = editando ? 'PUT' : 'POST'
 
   try {
-    const resposta = await fetch(url, {
+    const resposta = await apiFetch(url, {
       method: metodo,
       headers: {
         'Content-Type': 'application/json',
@@ -145,7 +146,7 @@ function cancelarEdicaoSuspensao() {
 
 async function buscarSuspensoes() {
   try {
-    const resposta = await fetch('http://localhost:8000/configuracoes/suspensoes', {
+    const resposta = await apiFetch(`${api}/configuracoes/suspensoes`, {
       headers: {
         Authorization: `Bearer ${authStore.token}`,
       },
@@ -165,7 +166,7 @@ async function buscarSuspensoes() {
 
 async function buscarSemestres() {
   try {
-    const resposta = await fetch('http://localhost:8000/configuracoes/semestres', {
+    const resposta = await apiFetch(`${api}/configuracoes/semestres`, {
       headers: {
         Authorization: `Bearer ${authStore.token}`,
       },
@@ -188,7 +189,7 @@ async function deletarSuspensao(id) {
   if (!confirmar) return
 
   try {
-    const resposta = await fetch(`http://localhost:8000/configuracoes/suspensoes/${id}`, {
+    const resposta = await apiFetch(`${api}/configuracoes/suspensoes/${id}`, {
       method: 'DELETE',
       headers: {
         Authorization: `Bearer ${authStore.token}`,

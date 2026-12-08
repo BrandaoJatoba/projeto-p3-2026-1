@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import BaseButton from '../components/BaseButton.vue'
+import { API_URL as api, apiFetch } from '@/services/api'
 
 // Valores iguais aos do backend (back-end/db/enumStatus.py).
 // NaturezaDisciplina: o tipo da disciplina.
@@ -158,7 +159,7 @@ async function buscarDisciplinas() {
   erro.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:8000/disciplinas?limit=200', {
+    const resposta = await apiFetch(`${api}/disciplinas?limit=200`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
     })
 
@@ -241,11 +242,11 @@ async function salvarDisciplina() {
 
   salvando.value = true
   const url = editando
-    ? `http://localhost:8000/disciplinas/${editandoId.value}`
-    : 'http://localhost:8000/disciplinas'
+    ? `${api}/disciplinas/${editandoId.value}`
+    : `${api}/disciplinas`
 
   try {
-    const resposta = await fetch(url, {
+    const resposta = await apiFetch(url, {
       method: editando ? 'PUT' : 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -286,7 +287,7 @@ async function excluirDisciplina(disciplina) {
   excluindo.value[disciplina.id_disciplina] = true
 
   try {
-    const resposta = await fetch(`http://localhost:8000/disciplinas/${disciplina.id_disciplina}`, {
+    const resposta = await apiFetch(`${api}/disciplinas/${disciplina.id_disciplina}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${authStore.token}` },
     })

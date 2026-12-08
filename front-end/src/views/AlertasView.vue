@@ -3,6 +3,7 @@ import { ref, computed, onMounted, nextTick } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import BaseButton from '../components/BaseButton.vue'
+import { API_URL as api, apiFetch } from '@/services/api'
 
 const authStore = useAuthStore()
 const prazos = ref([])
@@ -42,7 +43,7 @@ function mostrarAviso(texto, tipo) {
 
 async function buscarPrazos() {
   try {
-    const resposta = await fetch('http://localhost:8000/configuracoes/prazos', {
+    const resposta = await apiFetch(`${api}/configuracoes/prazos`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
     })
 
@@ -59,8 +60,8 @@ async function buscarPrazos() {
 
 async function buscarGatilhos(idTipoPrazo) {
   try {
-    const resposta = await fetch(
-      `http://localhost:8000/configuracoes/gatilhos?id_tipo_prazo=${idTipoPrazo}`,
+    const resposta = await apiFetch(
+      `${api}/configuracoes/gatilhos?id_tipo_prazo=${idTipoPrazo}`,
       { headers: { Authorization: `Bearer ${authStore.token}` } },
     )
 
@@ -89,8 +90,8 @@ async function alternarAtivo(gatilho) {
   alterando.value[gatilho.id_gatilho] = true
 
   try {
-    const resposta = await fetch(
-      `http://localhost:8000/configuracoes/gatilhos/${gatilho.id_gatilho}`,
+    const resposta = await apiFetch(
+      `${api}/configuracoes/gatilhos/${gatilho.id_gatilho}`,
       {
         method: 'PUT',
         headers: {
@@ -124,8 +125,8 @@ async function excluirGatilho(gatilho) {
   alterando.value[gatilho.id_gatilho] = true
 
   try {
-    const resposta = await fetch(
-      `http://localhost:8000/configuracoes/gatilhos/${gatilho.id_gatilho}`,
+    const resposta = await apiFetch(
+      `${api}/configuracoes/gatilhos/${gatilho.id_gatilho}`,
       {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${authStore.token}` },
@@ -230,11 +231,11 @@ async function salvarGatilho() {
   if (!editando) corpo.id_tipo_prazo = idTipoPrazo
 
   const url = editando
-    ? `http://localhost:8000/configuracoes/gatilhos/${editandoGatilhoId.value}`
-    : 'http://localhost:8000/configuracoes/gatilhos'
+    ? `${api}/configuracoes/gatilhos/${editandoGatilhoId.value}`
+    : `${api}/configuracoes/gatilhos`
 
   try {
-    const resposta = await fetch(url, {
+    const resposta = await apiFetch(url, {
       method: editando ? 'PUT' : 'POST',
       headers: {
         'Content-Type': 'application/json',

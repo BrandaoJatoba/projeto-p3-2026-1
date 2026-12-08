@@ -10,7 +10,10 @@ from schemas import (
     QualificacaoResponse
 )
 from security import autorizar
-from services.resultado_bancas_service import processar_resultado_qualificacao # Importação do serviço
+from services.resultado_bancas_service import (
+    processar_resultado_qualificacao,
+    validar_pre_requisito_qualificacao,
+)
 
 PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
 
@@ -104,6 +107,16 @@ def atualizar_qualificacao(
         status_enviado = dados_atualizacao["status_qualificacao"].strip().upper()
         if status_enviado in {"APROVADO", "REPROVADO"}:
             resultado_banca = dados_atualizacao.pop("status_qualificacao")
+
+    # RN06: valida ANTES de gravar qualquer campo (evita atualização parcial seguida de erro)
+    if resultado_banca:
+        try:
+            validar_pre_requisito_qualificacao(db_connection, id_qualificacao)
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=str(e),
+            )
 
     qualificacao_atualizada = crud_qualificacao.atualizar_qualificacao(
         db_connection, id_qualificacao, dados_atualizacao

@@ -1,5 +1,6 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 # Importe os schemas, conexão com o banco e dependência de autenticação do seu projeto
@@ -106,7 +107,14 @@ def deletar_tipo_prazo(
     """
     Deleta um tipo de prazo existente pelo ID (Requer permissão de Administrador).
     """
-    sucesso = crud_prazo.deletar_tipo_prazo(db_connection=db_connection, id_tipo_prazo=id_prazo)
+    try:
+        sucesso = crud_prazo.deletar_tipo_prazo(db_connection=db_connection, id_tipo_prazo=id_prazo)
+    except IntegrityError:
+        db_connection.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Não é possível excluir: o tipo de prazo possui gatilhos vinculados."
+        )
     if not sucesso:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

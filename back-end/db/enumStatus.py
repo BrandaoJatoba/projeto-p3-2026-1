@@ -135,7 +135,6 @@ class StatusQualificacao(StrEnum):
     AGUARDANDO_NOVA_BANCA = "AGUARDANDO_NOVA_BANCA"
     REPROVADO_DEFINITIVO = "REPROVADO_DEFINITIVO"
 
-
 # ==========================================
 # DEFESAS
 # ==========================================
@@ -146,6 +145,8 @@ class StatusDefesa(StrEnum):
     EM_HOMOLOGACAO = "EM_HOMOLOGACAO"
     AGUARDANDO_VERSAO_FINAL = "AGUARDANDO_VERSAO_FINAL"
     CANCELADO = "CANCELADO"
+    REPROVADO_DEFINITIVO = "REPROVADO_DEFINITIVO"
+    REPROVADO_POR_PRAZO = "REPROVADO_POR_PRAZO"
 
 
 class ConceitoDefesa(StrEnum):

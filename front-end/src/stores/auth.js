@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
+
+
 export const useAuthStore = defineStore('auth', () => {
   const usuarioSalvo = localStorage.getItem('usuario')
 
@@ -26,5 +28,9 @@ export const useAuthStore = defineStore('auth', () => {
     usuario.value = null
   }
 
-  return { usuario, token, login, clear }
+function atualizarToken(novo) {
+  token.value = novo
+  localStorage.setItem('access_token', novo)
+}
+return { usuario, token, login, clear, atualizarToken } 
 })

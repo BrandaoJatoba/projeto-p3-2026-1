@@ -100,6 +100,13 @@ def deletar_professor(
     usuario=Depends(autorizar(PERFIS_GESTAO)),
 ):
     """Deleta um professor existente."""
+    professor_existente = crud_professor.buscar_professor_por_id(db_connection, id_professor)
+    if professor_existente and professor_existente.orientacoes:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Não é possível excluir: o professor orienta ou coorienta discentes. Desvincule-o antes.",
+        )
+
     try:
         # CORREÇÃO: Passando o ID em vez do objeto inteiro, e tratando o retorno booleano
         sucesso = crud_professor.deletar_professor(db_connection, id_professor)
@@ -109,8 +116,9 @@ def deletar_professor(
                 detail=f"Professor com ID {id_professor} não encontrado.",
             )
     except IntegrityError:
+        db_connection.rollback()
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_409_CONFLICT,
             detail="Erro de integridade ao deletar o professor. Ele pode estar vinculado a um estudante.",
         )
 
