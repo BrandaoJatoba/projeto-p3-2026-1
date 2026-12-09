@@ -1,11 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
-from db.database import get_db
-from db import professor as crud_professor
-from schemas import (ProfessorCriacao, ProfessorAtualizacao, ProfessorResposta, ProfessorDetalhado)
-from security import autorizar
+from core.database import get_db
+from people.repositories import professor as crud_professor
+from people.schemas import (ProfessorCriacao, ProfessorAtualizacao, ProfessorResposta, ProfessorDetalhado)
+from core.security import autorizar
 
 router = APIRouter(prefix="/professores", tags=["Professores"])
 

@@ -1,28 +1,13 @@
-"""
-Rotas de Estudantes (/estudantes).
-
-Divisão de responsabilidades:
-- Esta camada fala HTTP: recebe o schema, decide os códigos de erro
-  (400, 404, 422) e devolve a resposta.
-- db/estudante.py fala com o banco.
-- services/academic_tracking_service.py conhece as regras de prazo.
-
-Regra de negócio: NÃO existe rota DELETE para estudantes. A saída do programa
-(desligamento, titulação etc.) é feita alterando status_atual via PUT,
-preservando o histórico acadêmico.
-"""
 from typing import Any, List, Optional
-
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
-from db.database import get_db
-from db import estudante as crud_estudante
-from db import semestre as crud_semestre
-from db import professor as crud_professor
-from db.enumStatus import StatusEstudanteEnum, TipoOrientacao
-from schemas import (
+from core.database import get_db
+from people.repositories import student as crud_estudante
+from people.repositories import professor as crud_professor
+from calendar.repositories import semester as crud_semestre
+from people.enums import StatusEstudanteEnum, TipoOrientacao
+from people.schemas import (
     EstudanteCreate,
     EstudanteUpdate,
     EstudanteResponse,
@@ -30,7 +15,7 @@ from schemas import (
     EstudantePaginado,
     EstudanteOrientadorCreate,
 )
-from security import autorizar
+from core.security import autorizar
 
 
 router = APIRouter(prefix="/estudantes", tags=["Estudantes"])

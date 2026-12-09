@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from db import models
+from people import models
 from typing import List, Optional, Dict, Any
 
 def criar_professor(

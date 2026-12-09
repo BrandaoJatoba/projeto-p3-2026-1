@@ -2,18 +2,12 @@ from datetime import date
 from typing import List, Optional, Dict, Any, Union, Tuple
 from sqlalchemy import or_, func, case
 from sqlalchemy.orm import Session, selectinload
-
-from db import models
-from db.models import Estudante, EstudanteOrientador, HistoricoDisciplina, Disciplina
-from db.enumStatus import (
-    StatusEstudanteEnum,
-    StatusQualificacao,
-    StatusDefesa,
-    StatusDisciplina,
-    ConceitoHistorico,
-    TipoOrientacao,
-)
-from services.academic_tracking_service import AcademicTrackingService
+from calendar.models import SemestreLetivo
+from people.models import Estudante, EstudanteOrientador, Professor
+from milestones.models import HistoricoDisciplina, Disciplina, Dissertacao, Qualificacao, Defesa
+from people.enums import StatusEstudanteEnum, TipoOrientacao
+from milestones.enums import StatusQualificacao, StatusDefesa, StatusDisciplina, ConceitoHistorico
+from milestones.services.academic_tracking_service import AcademicTrackingService
 
 
 def obter_resumo_creditos_por_perfil(db_connection: Session, id_estudante: int = None):
@@ -68,8 +62,8 @@ def obter_resumo_creditos_por_perfil(db_connection: Session, id_estudante: int =
 def _opcoes_carregamento_orientacoes():
     """Carrega antecipadamente os vínculos de orientação e os dados dos professores."""
     return (
-        selectinload(models.Estudante.orientacoes)
-        .selectinload(models.EstudanteOrientador.professor)
+        selectinload(Estudante.orientacoes)
+        .selectinload(EstudanteOrientador.professor)
     )
 
 
@@ -111,7 +105,7 @@ def _normalizar_lista_orientacoes(
 
 def sincronizar_orientacoes_estudante(
     db_connection: Session,
-    estudante: models.Estudante,
+    estudante: Estudante,
     orientacoes_normalizadas: List[Tuple[int, str]],
 ) -> None:
     """
@@ -126,8 +120,8 @@ def sincronizar_orientacoes_estudante(
     if ids_professores:
         existentes = {
             p.id_professor
-            for p in db_connection.query(models.Professor.id_professor)
-            .filter(models.Professor.id_professor.in_(ids_professores))
+            for p in db_connection.query(Professor.id_professor)
+            .filter(Professor.id_professor.in_(ids_professores))
             .all()
         }
         faltantes = set(ids_professores) - existentes
@@ -155,7 +149,7 @@ def sincronizar_orientacoes_estudante(
             atuais_por_prof[id_prof].tipo_orientacao = papel_str
         else:
             db_connection.add(
-                models.EstudanteOrientador(
+                EstudanteOrientador(
                     id_estudante=estudante.id_estudante,
                     id_professor=id_prof,
                     tipo_orientacao=papel_str,
@@ -167,10 +161,10 @@ def sincronizar_orientacoes_estudante(
 
 def vincular_orientador_estudante(
     db_connection: Session,
-    estudante: models.Estudante,
+    estudante: Estudante,
     id_professor: int,
     tipo_orientacao: Union[TipoOrientacao, str] = TipoOrientacao.ORIENTADOR,
-) -> models.Estudante:
+) -> Estudante:
     """Adiciona ou atualiza um vínculo individual de orientação/coorientação."""
     papel_str = (
         tipo_orientacao.value
@@ -198,7 +192,7 @@ def vincular_orientador_estudante(
 
 def remover_orientador_estudante(
     db_connection: Session,
-    estudante: models.Estudante,
+    estudante: Estudante,
     id_professor: int,
 ) -> bool:
     """Remove o vínculo entre um professor e um estudante. Retorna False se não existia."""
@@ -227,7 +221,7 @@ def criar_estudante_com_marcos(
     db_connection: Session,
     matricula: str,
     nome_discente: str,
-    semestre: models.SemestreLetivo,
+    semestre: SemestreLetivo,
     id_orientador: Optional[int] = None,
     orientacoes: Optional[List[Any]] = None,
     eh_bolsista: bool = False,
@@ -235,7 +229,7 @@ def criar_estudante_com_marcos(
     email: Optional[str] = None,
     status_atual: StatusEstudanteEnum = StatusEstudanteEnum.ATIVO,
 
-) -> models.Estudante:
+) -> Estudante:
     """
     Cria, em UMA única transação, o estudante, seus vínculos de orientação (N:N)
     e seus registros de acompanhamento: DISSERTACOES, QUALIFICACOES e DEFESAS.
@@ -244,7 +238,7 @@ def criar_estudante_com_marcos(
 
     try:
         # 1. Estudante
-        novo_estudante = models.Estudante(
+        novo_estudante = Estudante(
             matricula=matricula,
             nome_discente=nome_discente,
             id_semestre=semestre.id_semestre,
@@ -263,7 +257,7 @@ def criar_estudante_com_marcos(
             )
 
         # 3. Dissertação base, iniciando na data real de início do semestre
-        nova_dissertacao = models.Dissertacao(
+        nova_dissertacao = Dissertacao(
             id_estudante=novo_estudante.id_estudante,
             data_inicio=semestre.data_inicio_real,
         )
@@ -274,7 +268,7 @@ def criar_estudante_com_marcos(
         prazos = AcademicTrackingService.calcular_prazos_iniciais(semestre.data_inicio_real)
 
         # 5. Qualificação pendente
-        db_connection.add(models.Qualificacao(
+        db_connection.add(Qualificacao(
             id_dissertacao=nova_dissertacao.id_dissertacao,
             prazo_maximo_qualificacao=prazos.prazo_maximo_qualificacao,
             status_qualificacao=StatusQualificacao.PENDENTE.value,
@@ -282,7 +276,7 @@ def criar_estudante_com_marcos(
         ))
 
         # 6. Defesa pendente
-        db_connection.add(models.Defesa(
+        db_connection.add(Defesa(
             id_dissertacao=nova_dissertacao.id_dissertacao,
             prazo_maximo_defesa=prazos.prazo_maximo_defesa,
             status_defesa=StatusDefesa.PENDENTE.value,
@@ -298,28 +292,28 @@ def criar_estudante_com_marcos(
 def buscar_marcos_do_estudante(
     db_connection: Session,
     id_estudante: int,
-) -> Tuple[Optional[models.Dissertacao], Optional[models.Qualificacao], Optional[models.Defesa]]:
+) -> Tuple[Optional[Dissertacao], Optional[Qualificacao], Optional[Defesa]]:
     """
     Retorna (dissertacao, qualificacao, defesa) do estudante.
     """
     dissertacao = (
-        db_connection.query(models.Dissertacao)
-        .filter(models.Dissertacao.id_estudante == id_estudante)
+        db_connection.query(Dissertacao)
+        .filter(Dissertacao.id_estudante == id_estudante)
         .first()
     )
     if dissertacao is None:
         return None, None, None
 
     qualificacao = (
-        db_connection.query(models.Qualificacao)
-        .filter(models.Qualificacao.id_dissertacao == dissertacao.id_dissertacao)
-        .order_by(models.Qualificacao.tentativa.desc(), models.Qualificacao.id_qualificacao.desc())
+        db_connection.query(Qualificacao)
+        .filter(Qualificacao.id_dissertacao == dissertacao.id_dissertacao)
+        .order_by(Qualificacao.tentativa.desc(), Qualificacao.id_qualificacao.desc())
         .first()
     )
     defesa = (
-        db_connection.query(models.Defesa)
-        .filter(models.Defesa.id_dissertacao == dissertacao.id_dissertacao)
-        .order_by(models.Defesa.id_defesa.desc())
+        db_connection.query(Defesa)
+        .filter(Defesa.id_dissertacao == dissertacao.id_dissertacao)
+        .order_by(Defesa.id_defesa.desc())
         .first()
     )
     return dissertacao, qualificacao, defesa
@@ -329,29 +323,29 @@ def buscar_marcos_do_estudante(
 # CONSULTAS
 # ==========================================================================
 
-def buscar_estudante_por_id(db_connection: Session, id_estudante: int) -> Optional[models.Estudante]:
+def buscar_estudante_por_id(db_connection: Session, id_estudante: int) -> Optional[Estudante]:
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(_opcoes_carregamento_orientacoes())
-        .filter(models.Estudante.id_estudante == id_estudante)
+        .filter(Estudante.id_estudante == id_estudante)
         .first()
     )
 
 
-def buscar_estudante_por_matricula(db_connection: Session, matricula: str) -> Optional[models.Estudante]:
+def buscar_estudante_por_matricula(db_connection: Session, matricula: str) -> Optional[Estudante]:
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(_opcoes_carregamento_orientacoes())
-        .filter(models.Estudante.matricula == matricula)
+        .filter(Estudante.matricula == matricula)
         .first()
     )
 
 
-def buscar_estudante_por_email(db_connection: Session, email: str) -> Optional[models.Estudante]:
+def buscar_estudante_por_email(db_connection: Session, email: str) -> Optional[Estudante]:
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(_opcoes_carregamento_orientacoes())
-        .filter(models.Estudante.email == email)
+        .filter(Estudante.email == email)
         .first()
     )
 
@@ -368,46 +362,46 @@ def listar_estudantes_filtrados(
     limit: int = 50,
     ordenar_por: str = "nome_discente",
     ordem_desc: bool = False,
-) -> Tuple[int, List[models.Estudante]]:
+) -> Tuple[int, List[Estudante]]:
     """
     Listagem paginada com filtros COMBINÁVEIS.
     Quando `id_orientador` é informado, busca discentes vinculados ao professor
     (como orientador principal ou coorientador, salvo se `tipo_orientacao` restringir).
     """
-    query = db_connection.query(models.Estudante).options(_opcoes_carregamento_orientacoes())
+    query = db_connection.query(Estudante).options(_opcoes_carregamento_orientacoes())
 
     if status_atual is not None:
-        query = query.filter(models.Estudante.status_atual == status_atual)
+        query = query.filter(Estudante.status_atual == status_atual)
     if id_semestre is not None:
-        query = query.filter(models.Estudante.id_semestre == id_semestre)
+        query = query.filter(Estudante.id_semestre == id_semestre)
     if id_orientador is not None:
-        criterios_orientacao = [models.EstudanteOrientador.id_professor == id_orientador]
+        criterios_orientacao = [EstudanteOrientador.id_professor == id_orientador]
         if tipo_orientacao is not None:
             papel = (
                 tipo_orientacao.value
                 if isinstance(tipo_orientacao, TipoOrientacao)
                 else str(tipo_orientacao)
             )
-            criterios_orientacao.append(models.EstudanteOrientador.tipo_orientacao == papel)
-        query = query.filter(models.Estudante.orientacoes.any(*criterios_orientacao))
+            criterios_orientacao.append(EstudanteOrientador.tipo_orientacao == papel)
+        query = query.filter(Estudante.orientacoes.any(*criterios_orientacao))
     if eh_bolsista is not None:
-        query = query.filter(models.Estudante.eh_bolsista == eh_bolsista)
+        query = query.filter(Estudante.eh_bolsista == eh_bolsista)
     if busca:
         termo = f"%{busca.strip()}%"
         query = query.filter(
             or_(
-                models.Estudante.nome_discente.ilike(termo),
-                models.Estudante.matricula.ilike(termo),
+                Estudante.nome_discente.ilike(termo),
+                Estudante.matricula.ilike(termo),
             )
         )
 
     colunas_validas = {
-        "nome_discente": models.Estudante.nome_discente,
-        "matricula": models.Estudante.matricula,
-        "status_atual": models.Estudante.status_atual,
+        "nome_discente": Estudante.nome_discente,
+        "matricula": Estudante.matricula,
+        "status_atual": Estudante.status_atual,
     }
 
-    coluna = colunas_validas.get(ordenar_por, models.Estudante.nome_discente)
+    coluna = colunas_validas.get(ordenar_por, Estudante.nome_discente)
 
     if ordem_desc:
         query = query.order_by(coluna.desc())
@@ -425,7 +419,7 @@ def listar_estudantes_filtrados(
 
 def _aplicar_atualizacao_orientacoes(
     db_connection: Session,
-    estudante: models.Estudante,
+    estudante: Estudante,
     updates: Dict[str, Any],
 ) -> None:
     """Trata `orientacoes` (lista completa) ou `id_orientador` (atalho legado)."""
@@ -451,9 +445,9 @@ def _aplicar_atualizacao_orientacoes(
 
 def atualizar_estudante_por_id(
     db_connection: Session,
-    estudante: models.Estudante,
+    estudante: Estudante,
     updates: Dict[str, Any],
-) -> models.Estudante:
+) -> Estudante:
     """
     Aplica apenas os campos enviados (vindo de model_dump(exclude_unset=True)).
     Recebe o objeto já buscado pela rota, que é quem decide o 404.
@@ -490,10 +484,10 @@ def criar_estudante(
     eh_bolsista: bool = False,
     prazo_conclusao_sigaa: Optional[date] = None,
     email: Optional[str] = None,
-) -> models.Estudante:
+) -> Estudante:
     orientacoes_normalizadas = _normalizar_lista_orientacoes(orientacoes, id_orientador)
     try:
-        novo_estudante = models.Estudante(
+        novo_estudante = Estudante(
             matricula=matricula,
             nome_discente=nome_discente,
             status_atual=status_atual,
@@ -521,7 +515,7 @@ def atualizar_estudante(
     db_connection: Session,
     matricula: str,
     updates: Dict[str, Any],
-) -> Optional[models.Estudante]:
+) -> Optional[Estudante]:
     estudante = buscar_estudante_por_matricula(db_connection, matricula)
     if not estudante:
         return None
@@ -543,9 +537,9 @@ def atualizar_estudante(
         raise
 
 
-def listar_estudantes(db_connection: Session) -> List[models.Estudante]:
+def listar_estudantes(db_connection: Session) -> List[Estudante]:
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(_opcoes_carregamento_orientacoes())
         .all()
     )
@@ -555,29 +549,29 @@ def buscar_estudantes_por_orientador(
     db_connection: Session,
     id_orientador: int,
     tipo_orientacao: Optional[TipoOrientacao] = None,
-) -> List[models.Estudante]:
-    criterios = [models.EstudanteOrientador.id_professor == id_orientador]
+) -> List[Estudante]:
+    criterios = [EstudanteOrientador.id_professor == id_orientador]
     if tipo_orientacao is not None:
         papel = (
             tipo_orientacao.value
             if isinstance(tipo_orientacao, TipoOrientacao)
             else str(tipo_orientacao)
         )
-        criterios.append(models.EstudanteOrientador.tipo_orientacao == papel)
+        criterios.append(EstudanteOrientador.tipo_orientacao == papel)
 
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(_opcoes_carregamento_orientacoes())
-        .filter(models.Estudante.orientacoes.any(*criterios))
+        .filter(Estudante.orientacoes.any(*criterios))
         .all()
     )
 
 
-def buscar_estudantes_por_semestre(db_connection: Session, id_semestre: int) -> List[models.Estudante]:
+def buscar_estudantes_por_semestre(db_connection: Session, id_semestre: int) -> List[Estudante]:
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(_opcoes_carregamento_orientacoes())
-        .filter(models.Estudante.id_semestre == id_semestre)
+        .filter(Estudante.id_semestre == id_semestre)
         .all()
     )
 
@@ -585,28 +579,28 @@ def buscar_estudantes_por_semestre(db_connection: Session, id_semestre: int) -> 
 def buscar_estudantes_por_status(
     db_connection: Session,
     status_atual: Union[StatusEstudanteEnum, str],
-) -> List[models.Estudante]:
+) -> List[Estudante]:
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(_opcoes_carregamento_orientacoes())
-        .filter(models.Estudante.status_atual == status_atual)
+        .filter(Estudante.status_atual == status_atual)
         .all()
     )
 
 
-def buscar_estudantes_por_bolsa(db_connection: Session, eh_bolsista: bool) -> List[models.Estudante]:
+def buscar_estudantes_por_bolsa(db_connection: Session, eh_bolsista: bool) -> List[Estudante]:
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(_opcoes_carregamento_orientacoes())
-        .filter(models.Estudante.eh_bolsista == eh_bolsista)
+        .filter(Estudante.eh_bolsista == eh_bolsista)
         .all()
     )
 
 
-def buscar_estudantes_por_prazo_conclusao(db_connection: Session, prazo_conclusao_sigaa: date) -> List[models.Estudante]:
+def buscar_estudantes_por_prazo_conclusao(db_connection: Session, prazo_conclusao_sigaa: date) -> List[Estudante]:
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(_opcoes_carregamento_orientacoes())
-        .filter(models.Estudante.prazo_conclusao_sigaa <= prazo_conclusao_sigaa)
+        .filter(Estudante.prazo_conclusao_sigaa <= prazo_conclusao_sigaa)
         .all()
     )
