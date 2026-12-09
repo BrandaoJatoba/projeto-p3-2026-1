@@ -1,17 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-
-from db.database import get_db
-from db import semestre
-from schemas import SemestreCriacao, SemestreResposta, SemestreAtualizacao
-from security import autorizar, obter_usuario_atual
-
+from core.database import get_db
+from calendar import semestre
+from calendar.schemas import SemestreCriacao, SemestreResposta, SemestreAtualizacao
+from core.security import autorizar
+from core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/configuracoes/semestres", tags=["Semestres"])
-
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
-
 
 @router.post(
     "",

@@ -6,10 +6,10 @@ load_dotenv(Path(__file__).parent / ".env")
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from rotas import auth
-from rotas import semestre
-from rotas import suspensao
-from rotas import logout
+from app.auth.routers import auth
+from app.calendar.routers import semester
+from app.calendar.routers import suspension
+from app.auth.routers import logout
 from rotas import prazo
 from rotas import gatilho
 from rotas import estudante
@@ -53,8 +53,8 @@ def home():
 # Inclui o roteador de rotas
 app.include_router(auth.router)
 app.include_router(logout.router)
-app.include_router(semestre.router)
-app.include_router(suspensao.router)
+app.include_router(semester.router)
+app.include_router(suspension.router)
 app.include_router(prazo.router)
 app.include_router(gatilho.router)
 app.include_router(estudante.router)
