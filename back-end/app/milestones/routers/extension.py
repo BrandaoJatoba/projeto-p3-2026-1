@@ -1,20 +1,19 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
-from db.database import get_db
-from db import prorrogacoes as crud_prorrogacoes
-from schemas import (
+from core.database import get_db
+from milestones.repositories import extension as crud_prorrogacoes
+from milestones.schemas import (
     ProrrogacaoCreate,
     ProrrogacaoUpdate,
     ProrrogacaoResponse,
 )
-from security import autorizar
-from services.prazos_service import aplicar_prorrogacao_individual # Importação do serviço
+from core.security import autorizar
+from milestones.services.prazos_service import aplicar_prorrogacao_individual
+from core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/prorrogacoes", tags=["Prorrogações"])
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
 
 
 @router.post(

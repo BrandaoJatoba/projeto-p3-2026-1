@@ -1,7 +1,7 @@
 from typing import List, Optional
 from sqlalchemy.orm import Session
-from db import models
-from schemas import ProrrogacaoCreate, ProrrogacaoUpdate
+from milestones import models
+from milestones.schemas import ProrrogacaoCreate, ProrrogacaoUpdate
 
 
 def criar_prorrogacao(

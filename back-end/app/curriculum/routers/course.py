@@ -11,7 +11,7 @@ from curriculum.schemas import (
 )
 from core.security import autorizar
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+from core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/disciplinas", tags=["Disciplinas"])
 

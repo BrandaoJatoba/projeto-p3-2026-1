@@ -6,7 +6,7 @@ from eligibility.aptidao_service import calcular_aptidao_defesa
 from schemas import StatusDefesaResponse
 from core.security import autorizar
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+from core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/aptidao", tags=["Aptidão para Defesa"])
 

@@ -1,7 +1,7 @@
 from typing import List, Optional
 from sqlalchemy.orm import Session
-from db import models
-import schemas
+from milestones import models
+import milestones.schemas as schemas
 
 
 def criar_estagio_docencia(

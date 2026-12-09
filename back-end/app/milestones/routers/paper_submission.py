@@ -1,20 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
-from db.database import get_db
-from db import submissaoartigo as crud_artigo
+from core.database import get_db
+from milestones.repositories import paper_submission as crud_artigo
 from schemas import (
     SubmissaoArtigoCreate,
     SubmissaoArtigoUpdate,
     SubmissaoArtigoResponse,
 )
-from security import autorizar
+from core.security import autorizar
+from core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/artigos", tags=["Submissões de Artigos"])
-
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
-
+ 
 
 @router.post(
     "",

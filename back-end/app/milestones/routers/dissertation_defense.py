@@ -2,17 +2,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from db.database import get_db
-from db import defesa as crud_defesa
-from schemas import (
+from core.database import get_db
+from milestones.repositories import dissertation_defense as crud_defesa
+from milestones.schemas import (
     DefesaCreate, 
     DefesaUpdate, 
     DefesaResponse
 )
-from security import autorizar
-from services.resultado_bancas_service import processar_resultado_defesa
+from core.security import autorizar
+from milestones.services.resultado_bancas_service import processar_resultado_defesa
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+from core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/defesas", tags=["Defesas"])
 

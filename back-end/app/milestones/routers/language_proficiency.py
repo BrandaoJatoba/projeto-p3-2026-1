@@ -1,19 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
-from db.database import get_db
-from db import proficiencia as crud_proficiencia
-from schemas import (
+from core.database import get_db
+from milestones.repositories import language_proficiency as crud_proficiencia
+from milestones.schemas import (
     ProficienciaCreate, 
     ProficienciaUpdate, 
     ProficienciaResponse
 )
-from security import autorizar
+from core.security import autorizar
+from core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/proficiencia", tags=["Proficiencia"])
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
 
 @router.post(
     "",

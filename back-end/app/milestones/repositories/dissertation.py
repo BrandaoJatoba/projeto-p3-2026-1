@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
-from db import models
+from milestones import models
 from typing import List, Optional, Dict, Any
-from schemas import DissertacaoCreate, DissertacaoUpdate
+from milestones.schemas import DissertacaoCreate, DissertacaoUpdate
 
 def criar_dissertacao(db: Session, dissertacao: DissertacaoCreate) -> models.Dissertacao:
     # Converter schema Pydantic para modelo SQLAlchemy
