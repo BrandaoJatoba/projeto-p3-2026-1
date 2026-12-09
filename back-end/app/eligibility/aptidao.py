@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from db.database import get_db
-from db.models import Estudante 
-from services.aptidao_service import calcular_aptidao_defesa 
+from core.database import get_db
+from people.models import Estudante 
+from eligibility.aptidao_service import calcular_aptidao_defesa 
 from schemas import StatusDefesaResponse
-from security import autorizar
+from core.security import autorizar
 
 PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
 

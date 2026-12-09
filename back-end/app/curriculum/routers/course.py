@@ -4,12 +4,12 @@ from sqlalchemy.orm import Session
 
 from core.database import get_db
 from curriculum.repositories import course as crud_disciplina
-from schemas import (
+from curriculum.schemas import (
     DisciplinaCreate, 
     DisciplinaUpdate, 
     DisciplinaResponse
 )
-from security import autorizar
+from core.security import autorizar
 
 PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
 

@@ -6,25 +6,6 @@ class StrEnum(str, Enum):
     def __str__(self) -> str:
         return str(self.value)
 
-
-# ==========================================
-# DISCIPLINAS
-# ==========================================
-class GrupoPesquisa(StrEnum):
-    GRUPO_1 = "GRUPO 1" # Teoria da Computação, Análise de Algoritmos...
-    GRUPO_2 = "GRUPO 2" # Metodologia e Técnicas de Computação
-    GRUPO_3 = "GRUPO 3" # Sistemas de Computação
-    GRUPO_4 = "GRUPO 4" # Outros
-    GRUPO_5 = "GRUPO 5" # Disciplinas da gradução (não pertencentes ao Mestrado)
-
-class NaturezaDisciplina(StrEnum):
-    BASICAS = "BASICAS"
-    ELETIVAS = "ELETIVAS"
-    TOPICOS_ESPECIAIS = "TOPICOS_ESPECIAIS"
-    ESTUDO_DIRIGIDO = "ESTUDO_DIRIGIDO"
-    DOCENCIA = "DOCENCIA"
-
-
 # ==========================================
 # HISTORICO_DISCIPLINAS
 # ==========================================
@@ -40,24 +21,6 @@ class StatusDisciplina(StrEnum):
     REPROVADO = "REPROVADO"
     PENDENTE = "PENDENTE"
     CANCELADO = "CANCELADO"
-
-
-# =========================================
-# ESTUDANTES E ORIENTAÇÃO
-# =========================================
-class StatusEstudanteEnum(StrEnum):
-    ATIVO = "ATIVO"
-    TRANCADO = "TRANCADO"
-    PROCESSO_DESLIGAMENTO = "PROCESSO DE DESLIGAMENTO"
-    DESLIGADO = "DESLIGADO"
-    POS_DEFESA = "PÓS DEFESA"
-    TITULADO = "TITULADO"
-
-
-class TipoOrientacao(StrEnum):
-    ORIENTADOR = "ORIENTADOR"
-    COORIENTADOR = "COORIENTADOR"
-
 
 # ==========================================
 # ESTAGIOS_DOCENCIA
@@ -179,32 +142,4 @@ class ResultadoPedidoProrrogacao(StrEnum):
     DEFERIDO = "DEFERIDO"
     INDEFERIDO = "INDEFERIDO"
     EM_ANALISE = "EM ANÁLISE"
-
-
-# ==========================================
-# HISTORICO_ALERTAS_ENVIADOS
-# ==========================================
-class CanalAlerta(StrEnum):
-    EMAIL = "EMAIL"
-    SISTEMA = "SISTEMA"
-
-
-class StatusEnvioAlerta(StrEnum):
-    ENVIADO = "ENVIADO"
-    FALHA = "FALHA"
-
-
-# ==========================================
-# USUARIOS E PERFIS
-# ==========================================
-class StatusContaUsuario(StrEnum):
-    ATIVO = "ATIVO"
-    INATIVO = "INATIVO"
-    BLOQUEADO = "BLOQUEADO"
-
-
-class NomePerfil(StrEnum):
-    ADMIN = "ADMIN"
-    SECRETARIA = "SECRETARIA"
-    COORDENACAO = "COORDENACAO"
-    DISCENTE = "DISCENTE"
+    

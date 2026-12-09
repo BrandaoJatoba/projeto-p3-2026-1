@@ -1,6 +1,8 @@
 from sqlalchemy.orm import Session
-from db.models import HistoricoDisciplina, Disciplina, Proficiencia, EstagioDocencia, Qualificacao, Dissertacao, SubmissaoArtigo
-from db import enumStatus
+from curriculum.models import Disciplina
+from milestones.models import HistoricoDisciplina, Proficiencia, EstagioDocencia, Qualificacao, Dissertacao, SubmissaoArtigo
+from curriculum import enums as enumsCourse
+from milestones import enums as enumsMilestones
 from schemas import StatusDefesaResponse, DetalheCreditos, RequisitosDefesa
 
 def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaResponse:
@@ -13,7 +15,7 @@ def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaRespo
         Disciplina, HistoricoDisciplina.id_disciplina == Disciplina.id_disciplina
     ).filter(
         HistoricoDisciplina.id_estudante == id_estudante,
-        HistoricoDisciplina.status_disciplina == enumStatus.StatusDisciplina.APROVADO
+        HistoricoDisciplina.status_disciplina == enumsMilestones.StatusDisciplina.APROVADO
     ).all()
 
     cred_basicas = 0
@@ -26,24 +28,24 @@ def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaRespo
     for hist, disc in historico_aprovado:
         creditos = disc.creditos
 
-        if disc.natureza_disciplina == enumStatus.NaturezaDisciplina.BASICAS:
+        if disc.natureza_disciplina == enumsCourse.NaturezaDisciplina.BASICAS:
             cred_basicas += creditos
-        elif disc.natureza_disciplina == enumStatus.NaturezaDisciplina.ELETIVAS:
+        elif disc.natureza_disciplina == enumsCourse.NaturezaDisciplina.ELETIVAS:
             cred_eletivas += creditos
-        elif disc.natureza_disciplina == enumStatus.NaturezaDisciplina.TOPICOS_ESPECIAIS:
+        elif disc.natureza_disciplina == enumsCourse.NaturezaDisciplina.TOPICOS_ESPECIAIS:
             cred_topicos += creditos
-        elif disc.natureza_disciplina == enumStatus.NaturezaDisciplina.ESTUDO_DIRIGIDO:
+        elif disc.natureza_disciplina == enumsCourse.NaturezaDisciplina.ESTUDO_DIRIGIDO:
             cred_estudo += creditos
             
         # 2. Verificação de Disciplinas Obrigatórias (Independente da Natureza)
         if getattr(disc, 'eh_obrigatoria', False):
             # Se for do Grupo 1
-            if disc.grupo_disciplina == enumStatus.GrupoPesquisa.GRUPO_1:
+            if disc.grupo_disciplina == enumsCourse.GrupoPesquisa.GRUPO_1:
                 qtd_obrigatorias_grupo1 += 1
                 qtd_obrigatorias_grupos_1_2_3 += 1
                 
             # Se for do Grupo 2 ou 3
-            elif disc.grupo_disciplina in (enumStatus.GrupoPesquisa.GRUPO_2, enumStatus.GrupoPesquisa.GRUPO_3):
+            elif disc.grupo_disciplina in (enumsCourse.GrupoPesquisa.GRUPO_2, enumsCourse.GrupoPesquisa.GRUPO_3):
                 qtd_obrigatorias_grupos_1_2_3 += 1
 
     # Aplicação dos tetos (máximo de 8 para tópicos, máximo de 4 para estudo)
@@ -73,7 +75,7 @@ def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaRespo
     # ==========================================
     proficiencia = db.query(Proficiencia).filter(
         Proficiencia.id_estudante == id_estudante,
-        Proficiencia.status_certificado == enumStatus.StatusCertificadoProficiencia.ENTREGUE, # CORRIGIDO: ENTREGUE em vez de APROVADO
+        Proficiencia.status_certificado == enumsMilestones.StatusCertificadoProficiencia.ENTREGUE,
         Proficiencia.consolidada_sigaa == True
     ).first()
     regra_proficiencia_ok = proficiencia is not None
@@ -85,7 +87,7 @@ def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaRespo
     # ==========================================
     estagio = db.query(EstagioDocencia).filter(
         EstagioDocencia.id_estudante == id_estudante,
-        EstagioDocencia.status_relatorio == enumStatus.StatusRelatorioEstagio.APROVADO
+        EstagioDocencia.status_relatorio == enumsMilestones.StatusRelatorioEstagio.APROVADO
     ).first()
     regra_estagio_ok = estagio is not None
     if not regra_estagio_ok:
@@ -96,7 +98,7 @@ def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaRespo
     # ==========================================
     qualificacao = db.query(Qualificacao).join(Dissertacao).filter(
         Dissertacao.id_estudante == id_estudante,
-        Qualificacao.status_qualificacao == enumStatus.StatusQualificacao.APROVADO 
+        Qualificacao.status_qualificacao == enumsMilestones.StatusQualificacao.APROVADO 
     ).first()
     regra_qualificacao_ok = qualificacao is not None
     if not regra_qualificacao_ok:
@@ -108,7 +110,7 @@ def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaRespo
     qualis_validos = ["A1", "A2", "A3", "A4", "B1", "B2"]
     artigo = db.query(SubmissaoArtigo).filter(
         SubmissaoArtigo.id_estudante == id_estudante,
-        SubmissaoArtigo.status_validacao_colegiado == enumStatus.StatusValidacaoColegiadoArtigo.APROVADA, # CORRIGIDO: APROVADA em vez de APROVADO
+        SubmissaoArtigo.status_validacao_colegiado == enumsMilestones.StatusValidacaoColegiadoArtigo.APROVADA,
         SubmissaoArtigo.qualis.in_(qualis_validos)
     ).first()
     regra_artigo_ok = artigo is not None

@@ -11,6 +11,8 @@ from app.calendar.routers import semester
 from app.calendar.routers import suspension
 from app.auth.routers import logout
 from app.people.routers import student, professor
+from app.curriculum.routers import course
+from app.eligibility import aptidao
 from app.alerts import prazo
 from app.alerts import gatilho
 from app.milestones.routers import prorrogacoes, defesa, qualificacao, dissertacao 
@@ -48,7 +50,8 @@ app.include_router(prazo.router)
 app.include_router(gatilho.router)
 app.include_router(student.router)
 app.include_router(professor.router)
-app.include_router(disciplina.router)
+app.include_router(course.router)
+app.include_router(aptidao.router)
 app.include_router(proficiencia.router)
 app.include_router(prorrogacoes.router)
 app.include_router(estagio.router)
@@ -56,7 +59,6 @@ app.include_router(artigo.router)
 app.include_router(defesa.router)
 app.include_router(qualificacao.router)
 app.include_router(dissertacao.router)
-app.include_router(aptidao.router)
 app.include_router(historicodisciplina.router)
 app.include_router(alerta.router)
 app.include_router(historico_alerta.router)
