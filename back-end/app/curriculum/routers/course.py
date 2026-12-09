@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from db.database import get_db
-from db import disciplina as crud_disciplina
+from core.database import get_db
+from curriculum.repositories import course as crud_disciplina
 from schemas import (
     DisciplinaCreate, 
     DisciplinaUpdate, 

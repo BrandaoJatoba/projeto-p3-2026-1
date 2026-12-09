@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from db import models
+from curriculum import models
 from typing import List, Optional, Dict, Any
 
 def criar_disciplina(
@@ -15,7 +15,7 @@ def criar_disciplina(
     nova_disciplina = models.Disciplina(
         nome_disciplina=nome_disciplina,
         codigo_disciplina=codigo_disciplina,
-        grupo_disciplina=grupo_disciplina,               # Atualizado
+        grupo_disciplina=grupo_disciplina,           # Atualizado
         natureza_disciplina=natureza_disciplina,     # Atualizado
         creditos=creditos,
         eh_obrigatoria=eh_obrigatoria                # Atualizado
