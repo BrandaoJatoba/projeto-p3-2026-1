@@ -1,19 +1,16 @@
 from datetime import datetime, timedelta, timezone
-
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
-
-from db.database import get_db
-import db.usuario
-
-
-
-SECRET_KEY = "chave_secreta_provisoria_com_tamanho_grande" # substituir por uma chave secreta segura em produção
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
-REFRESH_TOKEN_EXPIRE_DAYS = 7
+from core.database import get_db
+import auth.repositories.user
+from config import (
+                    SECRET_KEY, 
+                    ALGORITHM, 
+                    ACCESS_TOKEN_EXPIRE_MINUTES, 
+                    REFRESH_TOKEN_EXPIRE_DAYS
+                    )
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
@@ -51,7 +48,7 @@ def obter_usuario_atual(
             headers={"WWW-Authenticate": "Bearer"}
         )
 
-    usuario = db.usuario.buscar_usuario_por_id(
+    usuario = auth.repositories.user.buscar_usuario_por_id(
         db_connection,
         id_usuario
     )
@@ -70,7 +67,7 @@ def verificar_permissao(
     perfis_permitidos: list[str],
     db_connection: Session = Depends(get_db)
 ):
-    perfis_usuario = db.usuario.obter_perfis_do_usuario(
+    perfis_usuario = auth.repositories.user.obter_perfis_do_usuario(
         db_connection,
         usuario.id_usuario
     )

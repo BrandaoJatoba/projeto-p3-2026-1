@@ -5,7 +5,7 @@ from argon2.exceptions import VerifyMismatchError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from db import models
+from auth import models
 
 ph = PasswordHasher()
 
