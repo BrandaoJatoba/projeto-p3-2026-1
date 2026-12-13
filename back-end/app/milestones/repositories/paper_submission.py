@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
-from milestones import models
-from milestones.schemas import SubmissaoArtigoCreate, SubmissaoArtigoUpdate 
+from app.milestones import models
+from app.milestones.schemas import SubmissaoArtigoCreate, SubmissaoArtigoUpdate 
 from typing import List, Optional
 
 def criar_submissao_artigo(db: Session, submissao_artigo: SubmissaoArtigoCreate) -> models.SubmissaoArtigo:

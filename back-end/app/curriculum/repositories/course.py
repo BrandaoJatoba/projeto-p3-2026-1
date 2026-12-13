@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from curriculum import models
+from app.curriculum import models
 from typing import List, Optional, Dict, Any
 
 def criar_disciplina(

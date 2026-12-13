@@ -16,8 +16,11 @@ from typing import List
 
 from sqlalchemy.orm import Session
 
-from db import enumStatus
-from db.models import Disciplina, Estudante, HistoricoDisciplina
+from app.people.models import Estudante
+from app.people.enums import StatusEstudanteEnum
+from app.curriculum.models import Disciplina
+from app.milestones.models import HistoricoDisciplina
+from app.milestones.enums import ConceitoHistorico, StatusDisciplina
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +29,7 @@ PERCENTUAL_REPROVACAO_LIMITE = 0.30
 
 # Decisão a confirmar com a coordenação: DESLIGADO (literal da RN04) ou
 # PROCESSO_DESLIGAMENTO (deixa a Secretaria confirmar antes). Troque aqui.
-STATUS_APLICADO = enumStatus.StatusEstudanteEnum.DESLIGADO
+STATUS_APLICADO = StatusEstudanteEnum.DESLIGADO
 
 
 def verificar_desligamento_por_rendimento(db: Session, id_estudante: int) -> List[str]:
@@ -43,10 +46,10 @@ def verificar_desligamento_por_rendimento(db: Session, id_estudante: int) -> Lis
     creditos_reprovados = 0
 
     for hist, disc in registros:
-        if hist.conceito == enumStatus.ConceitoHistorico.D.value:
+        if hist.conceito == ConceitoHistorico.D.value:
             d_por_disciplina[hist.id_disciplina] += 1
             d_por_semestre[hist.id_semestre] += 1
-        if hist.status_disciplina == enumStatus.StatusDisciplina.REPROVADO.value:
+        if hist.status_disciplina == StatusDisciplina.REPROVADO.value:
             creditos_reprovados += disc.creditos
 
     motivos: List[str] = []
@@ -65,7 +68,7 @@ def verificar_desligamento_por_rendimento(db: Session, id_estudante: int) -> Lis
 def aplicar_desligamento_por_rendimento(db: Session, id_estudante: int) -> List[str]:
     """Aplica a RN04 se for o caso. Devolve os motivos (vazio se nada foi feito)."""
     estudante = db.query(Estudante).filter(Estudante.id_estudante == id_estudante).first()
-    if estudante is None or estudante.status_atual != enumStatus.StatusEstudanteEnum.ATIVO:
+    if estudante is None or estudante.status_atual != StatusEstudanteEnum.ATIVO:
         return []
 
     motivos = verificar_desligamento_por_rendimento(db, id_estudante)

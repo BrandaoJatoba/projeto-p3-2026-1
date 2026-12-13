@@ -26,8 +26,8 @@ from typing import List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
-from db.enumStatus import TipoOrientacao
-from services import alerta_scanner_service
+from app.alerts.enums import TipoOrientacao
+from app.alerts.services import alerta_scanner_service
 
 PADRAO_VARIAVEL = re.compile(r"\{([a-z_]+)\}")
 

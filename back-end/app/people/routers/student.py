@@ -2,12 +2,12 @@ from typing import Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from core.database import get_db
-from people.repositories import student as crud_estudante
-from people.repositories import professor as crud_professor
-from calendar.repositories import semester as crud_semestre
-from people.enums import StatusEstudanteEnum, TipoOrientacao
-from people.schemas import (
+from app.core.database import get_db
+from app.people.repositories import student as crud_estudante
+from app.people.repositories import professor as crud_professor
+from app.calendar.repositories import semester as crud_semestre
+from app.people.enums import StatusEstudanteEnum, TipoOrientacao
+from app.people.schemas import (
     EstudanteCreate,
     EstudanteUpdate,
     EstudanteResponse,
@@ -15,7 +15,7 @@ from people.schemas import (
     EstudantePaginado,
     EstudanteOrientadorCreate,
 )
-from core.security import autorizar
+from app.core.security import autorizar
 
 
 router = APIRouter(prefix="/estudantes", tags=["Estudantes"])

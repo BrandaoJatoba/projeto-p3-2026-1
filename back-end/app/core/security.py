@@ -3,9 +3,9 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
-from core.database import get_db
-import auth.repositories.user
-from config import (
+from app.core.database import get_db
+import app.auth.repositories.user
+from app.core.config import (
                     SECRET_KEY, 
                     ALGORITHM, 
                     ACCESS_TOKEN_EXPIRE_MINUTES, 
@@ -48,7 +48,7 @@ def obter_usuario_atual(
             headers={"WWW-Authenticate": "Bearer"}
         )
 
-    usuario = auth.repositories.user.buscar_usuario_por_id(
+    usuario = app.auth.repositories.user.buscar_usuario_por_id(
         db_connection,
         id_usuario
     )
@@ -67,7 +67,7 @@ def verificar_permissao(
     perfis_permitidos: list[str],
     db_connection: Session = Depends(get_db)
 ):
-    perfis_usuario = auth.repositories.user.obter_perfis_do_usuario(
+    perfis_usuario = app.auth.repositories.user.obter_perfis_do_usuario(
         db_connection,
         usuario.id_usuario
     )

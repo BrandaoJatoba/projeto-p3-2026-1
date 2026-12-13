@@ -21,9 +21,9 @@ from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
-from db import models
-from db.enumStatus import StatusEstudanteEnum
-from schemas import (
+from app.people import models
+from app.people.enums import StatusEstudanteEnum
+from app.automation.schemas import (
     DiscenteImportacaoErro,
     DiscenteImportacaoJaCadastrado,
     DiscenteImportacaoNovo,

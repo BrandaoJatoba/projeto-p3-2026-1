@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator, computed_field
 from typing import Optional, List
-import db.enumStatus as enumStatus
+import app.alerts.enums as enumStatus
 
 class SemestreCriacao(BaseModel):
     codigo_semestre: str = Field(max_length=6)

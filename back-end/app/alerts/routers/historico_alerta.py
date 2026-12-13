@@ -13,17 +13,17 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from db import alerta as crud_alerta
-from db.database import get_db
-from db.enumStatus import StatusEnvioAlerta
-from schemas import (
+from app.alerts.repositories import alerta as crud_alerta
+from app.core.database import get_db
+from app.alerts.enums import StatusEnvioAlerta
+from app.alerts.schemas import (
     HistoricoAlertaDetalhado,
     HistoricoAlertaDetalhadoPaginado,
     HistoricoAlertaEnviadoResponse,
 )
-from security import autorizar
-from services import alerta_disparo_service
-from services.alerta_disparo_service import ConflitoDisparo, RecursoNaoEncontrado
+from app.core.security import autorizar
+from app.alerts.services import alerta_disparo_service
+from app.alerts.services.alerta_disparo_service import ConflitoDisparo, RecursoNaoEncontrado
 
 PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
 

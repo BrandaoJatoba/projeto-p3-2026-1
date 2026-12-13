@@ -1,7 +1,7 @@
 from datetime import date
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Optional
-import milestones.enums as enumStatus
+import app.milestones.enums as enumStatus
 
 # ==========================================
 # SCHEMAS DE ESTÁGIO DOCÊNCIA

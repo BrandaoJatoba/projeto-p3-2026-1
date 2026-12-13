@@ -3,7 +3,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from auth import models
+from app.auth import models
 
 
 # --- GERENCIAMENTO DE REFRESH TOKENS ---

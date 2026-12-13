@@ -2,12 +2,13 @@ from datetime import date
 from typing import List, Optional, Dict, Any, Union, Tuple
 from sqlalchemy import or_, func, case
 from sqlalchemy.orm import Session, selectinload
-from calendar.models import SemestreLetivo
-from people.models import Estudante, EstudanteOrientador, Professor
-from milestones.models import HistoricoDisciplina, Disciplina, Dissertacao, Qualificacao, Defesa
-from people.enums import StatusEstudanteEnum, TipoOrientacao
-from milestones.enums import StatusQualificacao, StatusDefesa, StatusDisciplina, ConceitoHistorico
-from milestones.services.academic_tracking_service import AcademicTrackingService
+from app.calendar.models import SemestreLetivo
+from app.people.models import Estudante, EstudanteOrientador, Professor
+from app.milestones.models import HistoricoDisciplina, Dissertacao, Qualificacao, Defesa
+from app.curriculum.models import Disciplina
+from app.people.enums import StatusEstudanteEnum, TipoOrientacao
+from app.milestones.enums import StatusQualificacao, StatusDefesa, StatusDisciplina, ConceitoHistorico
+from app.milestones.services.academic_tracking_service import AcademicTrackingService
 
 
 def obter_resumo_creditos_por_perfil(db_connection: Session, id_estudante: int = None):

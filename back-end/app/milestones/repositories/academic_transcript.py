@@ -1,7 +1,7 @@
 from typing import List, Optional
 from sqlalchemy.orm import Session
-from milestones import models
-from milestones.schemas import HistoricoDisciplinaCreate, HistoricoDisciplinaUpdate
+from app.milestones import models
+from app.milestones.schemas import HistoricoDisciplinaCreate, HistoricoDisciplinaUpdate
 
 
 def criar_historico_disciplina(

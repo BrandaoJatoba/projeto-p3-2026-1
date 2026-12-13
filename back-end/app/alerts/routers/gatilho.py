@@ -3,17 +3,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from schemas import (
+from app.alerts.schemas import (
     GatilhoAlertaCreate, 
     GatilhoAlertaUpdate, 
     GatilhoAlertaResponse
 )
-from db.database import get_db
-from db import prazo as crud_prazo
-from db import gatilho as crud_gatilho
+from app.core.database import get_db
+from app.alerts.repositories import prazo as crud_prazo
+from app.alerts.repositories import gatilho as crud_gatilho
 
 # Importações de segurança conforme seu padrão
-from security import autorizar, obter_usuario_atual
+from app.core.security import autorizar, obter_usuario_atual
 
 router = APIRouter(
     prefix="/configuracoes/gatilhos",

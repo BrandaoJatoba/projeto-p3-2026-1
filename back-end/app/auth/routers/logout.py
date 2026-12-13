@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from core.database import get_db
+from app.core.database import get_db
 # importe sua função e o schema OAuth2 adequado
-from auth.repositories.sessiontoken import revogar_refresh_token
-import core.security
+from app.auth.repositories.sessiontoken import revogar_refresh_token
+import app.core.security
 from pydantic import BaseModel
 
 router = APIRouter(tags=["Log Out"])
@@ -16,8 +16,8 @@ class LogoutRequest(BaseModel):
 @router.post("/logout")
 def logout(
     dados_logout: LogoutRequest, # Recebe o refresh_token via JSON no corpo da requisição
-    usuario = Depends(core.security.obter_usuario_atual), # Exige o Access Token no cabeçalho (Authorization: Bearer ...)
-    db_connection: Session = Depends(get_db)
+    usuario = Depends(app.core.security.obter_usuario_atual), # Exige o Access Token no cabeçalho (Authorization: Bearer ...)
+    db_connection: Session = Depends(app.core.database.get_db)
 ):
     """
     Rota para encerrar a sessão do usuário.

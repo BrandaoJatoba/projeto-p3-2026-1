@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
-import curriculum.enums as enumStatus
+import app.curriculum.enums as enumStatus
     
 # ==========================================
 # SCHEMAS DE DISCIPLINA

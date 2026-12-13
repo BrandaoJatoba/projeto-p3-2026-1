@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from milestones import models
+from app.milestones import models
 from typing import List, Optional, Dict, Any
 from datetime import date
 

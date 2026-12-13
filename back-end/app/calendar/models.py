@@ -5,7 +5,7 @@ from sqlalchemy import (
                         Date,
                         ForeignKey,
                         )
-from core.database import Base
+from app.core.database import Base
 
 class SemestreLetivo(Base):
     

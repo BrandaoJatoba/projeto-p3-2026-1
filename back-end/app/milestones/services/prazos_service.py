@@ -3,16 +3,16 @@ from dateutil.relativedelta import relativedelta
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
-from milestones.models import (
+from app.milestones.models import (
     Dissertacao, 
     Qualificacao, 
     Defesa, 
     ProrrogacaoHistorico
 )
-from people.models import Estudante
-from calendar.models import SuspensaoCalendario
-import milestones.enums as enumStatus
-from services.academic_tracking_service import (
+from app.people.models import Estudante
+from app.calendar.models import SuspensaoCalendario
+import app.milestones.enums as enumStatus
+from app.milestones.services.academic_tracking_service import (
     MESES_PARA_QUALIFICACAO,
     MESES_PARA_DEFESA,
     somar_meses,

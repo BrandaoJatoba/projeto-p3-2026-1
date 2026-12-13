@@ -4,8 +4,8 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, selectinload
 
-from db import models
-from db.enumStatus import StatusEnvioAlerta, TipoOrientacao
+from app.alerts import models
+from app.alerts.enums import StatusEnvioAlerta, TipoOrientacao
 
 
 # ==========================================================================

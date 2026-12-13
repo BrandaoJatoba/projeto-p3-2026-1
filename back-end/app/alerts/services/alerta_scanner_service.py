@@ -20,16 +20,16 @@ from typing import Callable, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
-from db import alerta as crud_alerta
-from db import models
-from db.enumStatus import (
+from app.alerts.repositories import alerta as crud_alerta
+from app.alerts import models
+from app.alerts.enums import (
     StatusDefesa,
     StatusEstudanteEnum,
     StatusHomologacaoBanca,
     StatusProcessoDiploma,
     TipoOrientacao,
 )
-from services.prazos_service import STATUS_DEFESA_ENCERRADA, STATUS_QUALIFICACAO_ENCERRADA
+from app.milestones.services.prazos_service import STATUS_DEFESA_ENCERRADA, STATUS_QUALIFICACAO_ENCERRADA
 
 # Faixas de urgência (em dias restantes até o prazo)
 LIMITE_CRITICO = 7

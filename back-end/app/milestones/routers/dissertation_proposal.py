@@ -2,20 +2,20 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from core.database import get_db
-from milestones.repositories import dissertation_proposal as crud_qualificacao
-from milestones.schemas import (
+from app.core.database import get_db
+from app.milestones.repositories import dissertation_proposal as crud_qualificacao
+from app.milestones.schemas import (
     QualificacaoCreate, 
     QualificacaoUpdate, 
     QualificacaoResponse
 )
-from core.security import autorizar
-from milestones.services.resultado_bancas_service import (
+from app.core.security import autorizar
+from app.milestones.services.resultado_bancas_service import (
     processar_resultado_qualificacao,
     validar_pre_requisito_qualificacao,
 )
 
-from core.config import PERFIS_GESTAO
+from app.core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/qualificacoes", tags=["Qualificações"])
 

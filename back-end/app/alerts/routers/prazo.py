@@ -4,11 +4,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 # Importe os schemas, conexão com o banco e dependência de autenticação do seu projeto
-from schemas import TipoPrazoCreate, TipoPrazoUpdate, TipoPrazoResponse
-from db.database import get_db  # Função/Gerador de sessão do SQLAlchemy
-from security import autorizar, obter_usuario_atual
+from app.alerts.schemas import TipoPrazoCreate, TipoPrazoUpdate, TipoPrazoResponse
+from app.core.database import get_db  # Função/Gerador de sessão do SQLAlchemy
+from app.core.security import autorizar, obter_usuario_atual
 
-from db import prazo as crud_prazo
+from app.alerts.repositories import prazo as crud_prazo
 
 router = APIRouter(
     prefix="/configuracoes/prazos",

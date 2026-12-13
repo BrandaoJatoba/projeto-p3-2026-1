@@ -11,8 +11,8 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.orm import relationship
-from core.database import Base
-import people.enums
+from app.core.database import Base
+import app.people.enums
 
 # -- Docentes -- #
 
@@ -45,9 +45,9 @@ class Estudante(Base):
     matricula = Column(String(20), unique=True, nullable=False)
     nome_discente = Column(String(100), nullable=False)
     status_atual = Column(
-        SQLEnum(people.enums.StatusEstudanteEnum, name="status_estudante_enum"), 
-        nullable=False, 
-        default=people.enums.StatusEstudanteEnum.ATIVO
+        SQLEnum(app.people.enums.StatusEstudanteEnum, name="status_estudante_enum"), 
+        nullable = False, 
+        default = app.people.enums.StatusEstudanteEnum.ATIVO
     )    
     id_semestre = Column(Integer, ForeignKey("semestres_letivos.id_semestre"), nullable=False)
     eh_bolsista = Column(Boolean, default=False)

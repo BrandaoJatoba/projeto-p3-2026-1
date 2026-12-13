@@ -2,10 +2,11 @@ from datetime import date
 from dateutil.relativedelta import relativedelta
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-
-from db.models import Estudante, Dissertacao, Qualificacao, Defesa
-import db.enumStatus as enumStatus
-from services.aptidao_service import calcular_aptidao_defesa
+from app.people.models import Estudante
+from app.milestones.models import Dissertacao, Qualificacao, Defesa
+from app.people.enums import StatusEstudanteEnum
+from app.milestones.enums import StatusQualificacao
+from app.eligibility.aptidao_service import calcular_aptidao_defesa
 
 MINIMO_CREDITOS_PARA_QUALIFICACAO = 12  # RN06
 
@@ -50,7 +51,7 @@ def processar_resultado_qualificacao(db: Session, id_qualificacao: int, resultad
     qualificacao.data_realizacao = data_base_calculo
 
     if resultado_normalizado == "APROVADO":
-         qualificacao.status_qualificacao = enumStatus.StatusQualificacao.APROVADO.value
+         qualificacao.status_qualificacao = StatusQualificacao.APROVADO.value
 
     elif resultado_normalizado == "REPROVADO":
         if qualificacao.tentativa == 1:
@@ -61,7 +62,7 @@ def processar_resultado_qualificacao(db: Session, id_qualificacao: int, resultad
         else:
             # Segunda reprovação acarreta desligamento
             qualificacao.status_qualificacao = "REPROVADO_DEFINITIVO"
-            estudante.status_atual = enumStatus.StatusEstudanteEnum.DESLIGADO
+            estudante.status_atual = StatusEstudanteEnum.DESLIGADO
 
     db.commit()
     db.refresh(qualificacao)
@@ -97,7 +98,7 @@ def processar_resultado_defesa(db: Session, id_defesa: int, conceito: str, data_
         # Desligamento imediato
         defesa.status_defesa = "REPROVADO_DEFINITIVO"
         defesa.prazo_versao_final = None
-        estudante.status_atual = enumStatus.StatusEstudanteEnum.DESLIGADO
+        estudante.status_atual = StatusEstudanteEnum.DESLIGADO
 
     db.commit()
     db.refresh(defesa)
@@ -122,7 +123,7 @@ def verificar_vencimento_entregas_finais(db: Session):
         if dissertacao:
             estudante = db.query(Estudante).filter(Estudante.id_estudante == dissertacao.id_estudante).first()
             if estudante:
-                estudante.status_atual = enumStatus.StatusEstudanteEnum.DESLIGADO
+                estudante.status_atual = StatusEstudanteEnum.DESLIGADO
 
     db.commit()
     return {"total_desligados": len(defesas_vencidas)}

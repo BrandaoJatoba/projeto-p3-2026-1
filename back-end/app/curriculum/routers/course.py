@@ -2,16 +2,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from core.database import get_db
-from curriculum.repositories import course as crud_disciplina
-from curriculum.schemas import (
+from app.core.database import get_db
+from app.curriculum.repositories import course as crud_disciplina
+from app.curriculum.schemas import (
     DisciplinaCreate, 
     DisciplinaUpdate, 
     DisciplinaResponse
 )
-from core.security import autorizar
+from app.core.security import autorizar
 
-from core.config import PERFIS_GESTAO
+from app.core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/disciplinas", tags=["Disciplinas"])
 

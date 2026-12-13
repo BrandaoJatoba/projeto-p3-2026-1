@@ -2,14 +2,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from core.database import get_db
-from milestones.repositories import dissertation as crud_dissertacao
-from milestones.schemas import (
+from app.core.database import get_db
+from app.milestones.repositories import dissertation as crud_dissertacao
+from app.milestones.schemas import (
     DissertacaoCreate, 
     DissertacaoUpdate, 
     DissertacaoResponse
 )
-from core.security import autorizar
+from app.core.security import autorizar
 
 PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
 

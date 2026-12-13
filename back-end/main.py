@@ -13,9 +13,19 @@ from app.auth.routers import logout
 from app.people.routers import student, professor
 from app.curriculum.routers import course
 from app.eligibility import aptidao
-from app.alerts import prazo
-from app.alerts import gatilho
-from app.milestones.routers import prorrogacoes, defesa, qualificacao, dissertacao 
+from app.alerts.routers import prazo, alerta, historico_alerta
+from app.alerts.routers import gatilho
+from app.milestones.routers import (
+                                    extension, 
+                                    dissertation_defense, 
+                                    dissertation_proposal, 
+                                    dissertation, 
+                                    language_proficiency, 
+                                    academic_transcript,
+                                    paper_submission,
+                                    teaching_internship,
+                                    )
+from app.automation import importacao
 
 app = FastAPI(title="API PPGI")
 
@@ -52,14 +62,14 @@ app.include_router(student.router)
 app.include_router(professor.router)
 app.include_router(course.router)
 app.include_router(aptidao.router)
-app.include_router(proficiencia.router)
-app.include_router(prorrogacoes.router)
-app.include_router(estagio.router)
-app.include_router(artigo.router)
-app.include_router(defesa.router)
-app.include_router(qualificacao.router)
-app.include_router(dissertacao.router)
-app.include_router(historicodisciplina.router)
+app.include_router(language_proficiency.router)
+app.include_router(extension.router)
+app.include_router(dissertation_defense.router)
+app.include_router(dissertation_proposal.router)
+app.include_router(dissertation.router)
+app.include_router(academic_transcript.router)
+app.include_router(paper_submission.router)
+app.include_router(teaching_internship.router)
 app.include_router(alerta.router)
 app.include_router(historico_alerta.router)
 app.include_router(importacao.router)

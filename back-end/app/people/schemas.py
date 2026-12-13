@@ -1,7 +1,7 @@
 from datetime import date
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field
 from typing import Optional, List
-import people.enums as enumStatus
+import app.people.enums as enumStatus
 from app.milestones.schemas import DissertacaoResponse, QualificacaoResponse, DefesaResponse
 
 

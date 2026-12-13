@@ -2,7 +2,7 @@ from typing import List, Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from db import models
+from app.alerts import models
 
 
 # ==========================================

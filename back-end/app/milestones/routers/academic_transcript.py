@@ -2,16 +2,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import List
-from core.database import get_db
-from milestones.repositories import academic_transcript as crud_historicodisciplina
-from milestones.schemas import (
+from app.core.database import get_db
+from app.milestones.repositories import academic_transcript as crud_historicodisciplina
+from app.milestones.schemas import (
     HistoricoDisciplinaCreate, 
     HistoricoDisciplinaUpdate, 
     HistoricoDisciplinaResponse
 )
-from core.security import autorizar
-from milestones.services.rendimento_service import aplicar_desligamento_por_rendimento
-from core.config import PERFIS_GESTAO
+from app.core.security import autorizar
+from app.milestones.services.rendimento_service import aplicar_desligamento_por_rendimento
+from app.core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/historico-disciplinas", tags=["Histórico de Disciplinas"])
 @router.post(

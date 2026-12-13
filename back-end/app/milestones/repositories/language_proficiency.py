@@ -1,8 +1,8 @@
 from datetime import date
 from sqlalchemy.orm import Session
-from milestones import models
+from app.milestones import models
 from typing import List, Optional, Dict, Any
-from milestones.enums import StatusCertificadoProficiencia
+from app.milestones.enums import StatusCertificadoProficiencia
 
 def cadastrar_proficiencia(
     db_connection: Session, 

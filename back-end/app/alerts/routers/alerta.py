@@ -16,8 +16,8 @@ from typing import List, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from db.database import get_db
-from schemas import (
+from app.core.database import get_db
+from app.alerts.schemas import (
     AlertaPendenteResponse,
     DisparoIndividualRequest,
     DisparoLoteRequest,
@@ -26,9 +26,9 @@ from schemas import (
     MinutaPreviewRequest,
     MinutaPreviewResponse,
 )
-from security import autorizar
-from services import alerta_disparo_service, alerta_scanner_service, minuta_service
-from services.alerta_disparo_service import (
+from app.core.security import autorizar
+from app.alerts.services import alerta_disparo_service, alerta_scanner_service, minuta_service
+from app.alerts.services.alerta_disparo_service import (
     ConflitoDisparo,
     DisparoInvalido,
     RecursoNaoEncontrado,

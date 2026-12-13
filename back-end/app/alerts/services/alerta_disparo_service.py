@@ -23,12 +23,12 @@ from typing import Dict, List, Optional, Tuple
 from email_validator import EmailNotValidError, validate_email
 from sqlalchemy.orm import Session
 
-from db import alerta as crud_alerta
-from db import models
-from db.database import SessionLocal
-from db.enumStatus import StatusEnvioAlerta
-from services import minuta_service
-from services.email_service import ErroEnvioEmail, enviar_email
+from app.alerts.repositories import alerta as crud_alerta
+from app.alerts import models
+from app.core.database import SessionLocal
+from app.alerts.enums import StatusEnvioAlerta
+from app.alerts.services import minuta_service
+from app.alerts.services.email_service import ErroEnvioEmail, enviar_email
 
 logger = logging.getLogger(__name__)
 

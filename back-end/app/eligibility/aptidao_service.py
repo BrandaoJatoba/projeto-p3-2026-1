@@ -1,9 +1,9 @@
 from sqlalchemy.orm import Session
-from curriculum.models import Disciplina
-from milestones.models import HistoricoDisciplina, Proficiencia, EstagioDocencia, Qualificacao, Dissertacao, SubmissaoArtigo
-from curriculum import enums as enumsCourse
-from milestones import enums as enumsMilestones
-from schemas import StatusDefesaResponse, DetalheCreditos, RequisitosDefesa
+from app.curriculum.models import Disciplina
+from app.milestones.models import HistoricoDisciplina, Proficiencia, EstagioDocencia, Qualificacao, Dissertacao, SubmissaoArtigo
+from app.curriculum import enums as enumsCourse
+from app.milestones import enums as enumsMilestones
+from app.eligibility.schemas import StatusDefesaResponse, DetalheCreditos, RequisitosDefesa
 
 def calcular_aptidao_defesa(db: Session, id_estudante: int) -> StatusDefesaResponse:
     pendencias = []

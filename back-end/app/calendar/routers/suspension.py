@@ -2,11 +2,11 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from core.database import get_db
-from calendar.repositories import suspension as suspensao  # Módulo com as funções CRUD geradas anteriormente
-from schemas import SuspensaoCalendarioCreate, SuspensaoCalendarioUpdate, SuspensaoCalendarioResponse
-from core.security import autorizar
-from milestones.services.prazos_service import aplicar_suspensao_global # Importação do serviço
+from app.core.database import get_db
+from app.calendar.repositories import suspension as suspensao  
+from app.calendar.schemas import SuspensaoCalendarioCreate, SuspensaoCalendarioUpdate, SuspensaoCalendarioResponse
+from app.core.security import autorizar
+from app.milestones.services.prazos_service import aplicar_suspensao_global
 
 router = APIRouter(prefix="/configuracoes/suspensoes", tags=["Suspensoes"])
 

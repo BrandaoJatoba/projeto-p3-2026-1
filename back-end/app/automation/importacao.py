@@ -11,21 +11,21 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from db.database import get_db
-from db import estudante as crud_estudante
-from db import semestre as crud_semestre
-from schemas import (
+from app.core.database import get_db
+from app.people.repositories import student as crud_estudante
+from app.calendar.repositories import semester as crud_semestre
+from app.automation.schemas import (
     ImportacaoDiscentePreviewResponse,
     ImportacaoConfirmarRequest,
     ImportacaoConfirmarResponse,
     ErroExecucaoImportacao,
 )
-from security import autorizar
-from services.importacao_discentes_service import (
+from app.core.security import autorizar
+from app.automation.importacao_discentes_service import (
     gerar_preview_importacao,
     ArquivoImportacaoInvalido,
 )
-from services.prazos_service import recalcular_prazos_estudante
+from app.milestones.services.prazos_service import recalcular_prazos_estudante
 
 
 router = APIRouter(prefix="/importacao", tags=["Importação"])

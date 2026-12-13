@@ -2,15 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from core.database import get_db
-from milestones.repositories import teaching_internship as crud_estagio
-from milestones.schemas import (
+from app.core.database import get_db
+from app.milestones.repositories import teaching_internship as crud_estagio
+from app.milestones.schemas import (
     EstagioDocenciaCreate,
     EstagioDocenciaUpdate,
     EstagioDocenciaResponse
 )
-from core.security import autorizar
-from core.config import PERFIS_GESTAO
+from app.core.security import autorizar
+from app.core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/estagios", tags=["Estágios"])
 
