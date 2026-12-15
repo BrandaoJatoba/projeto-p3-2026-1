@@ -34,7 +34,7 @@ from app.alerts.services.alerta_disparo_service import (
     RecursoNaoEncontrado,
 )
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+from app.core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/alertas", tags=["Alertas"])
 

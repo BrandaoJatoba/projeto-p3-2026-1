@@ -1,37 +1,39 @@
-from pathlib import Path
-from dotenv import load_dotenv
 import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
 # Carrega o back-end/.env antes de importar qualquer módulo que leia variáveis de ambiente.
 load_dotenv(Path(__file__).parent / ".env")
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.auth.routers import auth
-from app.calendar.routers import semester
-from app.calendar.routers import suspension
-from app.auth.routers import logout
-from app.people.routers import student, professor
+
+from app.alerts.routers import alerta, gatilho, historico_alerta, prazo
+from app.auth.routers import auth, logout
+from app.automation.routers import importacao
+from app.calendar.routers import semester, suspension
 from app.curriculum.routers import course
-from app.eligibility import aptidao
-from app.alerts.routers import prazo, alerta, historico_alerta
-from app.alerts.routers import gatilho
+from app.eligibility.routers import aptidao
 from app.milestones.routers import (
-                                    extension, 
-                                    dissertation_defense, 
-                                    dissertation_proposal, 
-                                    dissertation, 
-                                    language_proficiency, 
-                                    academic_transcript,
-                                    paper_submission,
-                                    teaching_internship,
-                                    )
-from app.automation import importacao
+    academic_transcript,
+    dissertation,
+    dissertation_defense,
+    dissertation_proposal,
+    extension,
+    language_proficiency,
+    paper_submission,
+    teaching_internship,
+)
+from app.people.routers import professor, student
 
 app = FastAPI(title="API PPGI")
 
 # Libera o acesso para o Vue.js (Front-End)
 origins = [
-    url for url in [
+    url
+    for url in [
+        os.getenv("FRONTEND_URL"),
         os.getenv("FRONTEND_URL_LOCAL"),
         os.getenv("FRONTEND_URL_LOCAL_2"),
     ]
@@ -45,13 +47,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-# diz ao FastAPI que a função abaixo é responsável por tratar as
-# requisições que vão para: o path / usando uma operação get
+
+
 @app.get("/")
 def home():
     return {"status": "API PPGI rodando com sucesso!"}
 
-# Inclui o roteador de rotas
+
+# Inclui os roteadores
 app.include_router(auth.router)
 app.include_router(logout.router)
 app.include_router(semester.router)
@@ -73,7 +76,3 @@ app.include_router(teaching_internship.router)
 app.include_router(alerta.router)
 app.include_router(historico_alerta.router)
 app.include_router(importacao.router)
-
-
-
-

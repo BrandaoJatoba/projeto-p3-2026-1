@@ -6,7 +6,7 @@ from app.people.models import Estudante
 from app.milestones.models import Dissertacao, Qualificacao, Defesa
 from app.people.enums import StatusEstudanteEnum
 from app.milestones.enums import StatusQualificacao
-from app.eligibility.aptidao_service import calcular_aptidao_defesa
+from app.eligibility.services.aptidao_service import calcular_aptidao_defesa
 
 MINIMO_CREDITOS_PARA_QUALIFICACAO = 12  # RN06
 

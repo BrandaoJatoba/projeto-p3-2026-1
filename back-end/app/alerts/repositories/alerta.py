@@ -5,7 +5,10 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.alerts import models
-from app.alerts.enums import StatusEnvioAlerta, TipoOrientacao
+from app.alerts.enums import StatusEnvioAlerta
+from app.milestones.models import Defesa, Dissertacao, Qualificacao
+from app.people.enums import TipoOrientacao
+from app.people.models import Estudante, EstudanteOrientador
 
 
 # ==========================================================================
@@ -52,9 +55,9 @@ def obter_emails_cc_orientadores(
     Retorna None caso nenhum docente vinculado possua e-mail.
     """
     vinculos = (
-        db_connection.query(models.EstudanteOrientador)
-        .options(selectinload(models.EstudanteOrientador.professor))
-        .filter(models.EstudanteOrientador.id_estudante == id_estudante)
+        db_connection.query(EstudanteOrientador)
+        .options(selectinload(EstudanteOrientador.professor))
+        .filter(EstudanteOrientador.id_estudante == id_estudante)
         .all()
     )
 
@@ -126,8 +129,8 @@ def criar_historico_alerta(
       automaticamente com os e-mails dos orientadores e coorientadores do discente.
     """
     estudante = (
-        db_connection.query(models.Estudante)
-        .filter(models.Estudante.id_estudante == id_estudante)
+        db_connection.query(Estudante)
+        .filter(Estudante.id_estudante == id_estudante)
         .first()
     )
     if estudante is None:
@@ -266,11 +269,11 @@ def listar_historico_alertas_filtrados(
     query = (
         db_connection.query(
             Historico,
-            models.Estudante.nome_discente,
-            models.Estudante.matricula,
+            Estudante.nome_discente,
+            Estudante.matricula,
             models.TipoPrazo.nome_prazo,
         )
-        .join(models.Estudante, Historico.id_estudante == models.Estudante.id_estudante)
+        .join(Estudante, Historico.id_estudante == Estudante.id_estudante)
         .join(models.GatilhoAlerta, Historico.id_gatilho == models.GatilhoAlerta.id_gatilho)
         .join(models.TipoPrazo, models.GatilhoAlerta.id_tipo_prazo == models.TipoPrazo.id_tipo_prazo)
     )
@@ -309,8 +312,8 @@ def listar_historico_alertas_filtrados(
         termo = f"%{busca.strip()}%"
         query = query.filter(
             or_(
-                models.Estudante.nome_discente.ilike(termo),
-                models.Estudante.matricula.ilike(termo),
+                Estudante.nome_discente.ilike(termo),
+                Estudante.matricula.ilike(termo),
                 Historico.destinatario_email.ilike(termo),
                 Historico.emails_cc.ilike(termo),
             )
@@ -329,12 +332,12 @@ def listar_historico_alertas_filtrados(
 def listar_orientadores_do_estudante(
     db_connection: Session,
     id_estudante: int,
-) -> List[models.EstudanteOrientador]:
+) -> List[EstudanteOrientador]:
     """Vínculos de orientação do discente (principal primeiro), com o professor carregado."""
     vinculos = (
-        db_connection.query(models.EstudanteOrientador)
-        .options(selectinload(models.EstudanteOrientador.professor))
-        .filter(models.EstudanteOrientador.id_estudante == id_estudante)
+        db_connection.query(EstudanteOrientador)
+        .options(selectinload(EstudanteOrientador.professor))
+        .filter(EstudanteOrientador.id_estudante == id_estudante)
         .all()
     )
     return sorted(
@@ -346,10 +349,10 @@ def listar_orientadores_do_estudante(
     )
 
 
-def buscar_estudante(db_connection: Session, id_estudante: int) -> Optional[models.Estudante]:
+def buscar_estudante(db_connection: Session, id_estudante: int) -> Optional[Estudante]:
     return (
-        db_connection.query(models.Estudante)
-        .filter(models.Estudante.id_estudante == id_estudante)
+        db_connection.query(Estudante)
+        .filter(Estudante.id_estudante == id_estudante)
         .first()
     )
 
@@ -420,6 +423,7 @@ def deletar_historico_alerta(
         db_connection.rollback()
         raise
 
+
 # ==========================================================================
 # VARREDURA (ALERT ENGINE) — CONSULTAS EM LOTE
 # ==========================================================================
@@ -433,38 +437,33 @@ def listar_gatilhos_ativos_com_tipo(
     consultar em cada gatilho (via tipo_prazo.codigo_prazo).
     """
     return (
-        db_connection.query(
-            models.GatilhoAlerta, models.TipoPrazo
-        )
+        db_connection.query(models.GatilhoAlerta, models.TipoPrazo)
         .join(
             models.TipoPrazo,
-            models.GatilhoAlerta.id_tipo_prazo == models.TipoPrazo.id_tipo_prazo
+            models.GatilhoAlerta.id_tipo_prazo == models.TipoPrazo.id_tipo_prazo,
         )
-        .filter(
-            models.GatilhoAlerta.ativo.is_(True)
-        )
+        .filter(models.GatilhoAlerta.ativo.is_(True))
         .all()
     )
 
+
 def listar_estudantes_para_varredura(
     db_connection: Session,
-    status_permitidos: List[str],
-) -> List[models.Estudante]:
+    status_permitidos: List[Any],
+) -> List[Estudante]:
     """
     Estudantes elegíveis à varredura (status permitido e e-mail preenchido),
     com orientações e professores já carregados para evitar N+1.
     """
     return (
-        db_connection.query(models.Estudante)
+        db_connection.query(Estudante)
         .options(
-            selectinload(models.Estudante.orientacoes).selectinload(
-                models.EstudanteOrientador.professor
-            )
+            selectinload(Estudante.orientacoes).selectinload(EstudanteOrientador.professor)
         )
         .filter(
-            models.Estudante.status_atual.in_(status_permitidos),
-            models.Estudante.email.isnot(None),
-            models.Estudante.email != "",
+            Estudante.status_atual.in_(status_permitidos),
+            Estudante.email.isnot(None),
+            Estudante.email != "",
         )
         .all()
     )
@@ -492,7 +491,7 @@ def obter_pares_alertas_enviados(db_connection: Session) -> set[tuple[int, int]]
 def mapear_qualificacoes_atuais(
     db_connection: Session,
     ids_estudantes: List[int],
-) -> Dict[int, models.Qualificacao]:
+) -> Dict[int, Qualificacao]:
     """
     {id_estudante: qualificação mais recente}. Ordena da tentativa mais antiga
     para a mais nova, então a última atribuição no dicionário é a atual.
@@ -501,13 +500,10 @@ def mapear_qualificacoes_atuais(
         return {}
 
     linhas = (
-        db_connection.query(models.Dissertacao.id_estudante, models.Qualificacao)
-        .join(
-            models.Qualificacao,
-            models.Qualificacao.id_dissertacao == models.Dissertacao.id_dissertacao,
-        )
-        .filter(models.Dissertacao.id_estudante.in_(ids_estudantes))
-        .order_by(models.Qualificacao.tentativa.asc(), models.Qualificacao.id_qualificacao.asc())
+        db_connection.query(Dissertacao.id_estudante, Qualificacao)
+        .join(Qualificacao, Qualificacao.id_dissertacao == Dissertacao.id_dissertacao)
+        .filter(Dissertacao.id_estudante.in_(ids_estudantes))
+        .order_by(Qualificacao.tentativa.asc(), Qualificacao.id_qualificacao.asc())
         .all()
     )
     return {id_estudante: qualificacao for id_estudante, qualificacao in linhas}
@@ -516,19 +512,16 @@ def mapear_qualificacoes_atuais(
 def mapear_defesas_atuais(
     db_connection: Session,
     ids_estudantes: List[int],
-) -> Dict[int, models.Defesa]:
+) -> Dict[int, Defesa]:
     """{id_estudante: defesa mais recente} (mesma lógica de mapear_qualificacoes_atuais)."""
     if not ids_estudantes:
         return {}
 
     linhas = (
-        db_connection.query(models.Dissertacao.id_estudante, models.Defesa)
-        .join(
-            models.Defesa,
-            models.Defesa.id_dissertacao == models.Dissertacao.id_dissertacao,
-        )
-        .filter(models.Dissertacao.id_estudante.in_(ids_estudantes))
-        .order_by(models.Defesa.id_defesa.asc())
+        db_connection.query(Dissertacao.id_estudante, Defesa)
+        .join(Defesa, Defesa.id_dissertacao == Dissertacao.id_dissertacao)
+        .filter(Dissertacao.id_estudante.in_(ids_estudantes))
+        .order_by(Defesa.id_defesa.asc())
         .all()
     )
     return {id_estudante: defesa for id_estudante, defesa in linhas}
@@ -543,8 +536,8 @@ def mapear_titulos_dissertacao(
         return {}
 
     linhas = (
-        db_connection.query(models.Dissertacao.id_estudante, models.Dissertacao.titulo)
-        .filter(models.Dissertacao.id_estudante.in_(ids_estudantes))
+        db_connection.query(Dissertacao.id_estudante, Dissertacao.titulo)
+        .filter(Dissertacao.id_estudante.in_(ids_estudantes))
         .all()
     )
     return {id_estudante: titulo for id_estudante, titulo in linhas}

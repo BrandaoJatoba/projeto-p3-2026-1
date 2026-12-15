@@ -19,15 +19,15 @@ Variáveis aceitas no template (chave simples):
     {titulo_dissertacao}  título da dissertação ou "Não informado"
 """
 
-import re
 import html
+import re
 from datetime import date
 from typing import List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
-from app.alerts.enums import TipoOrientacao
 from app.alerts.services import alerta_scanner_service
+from app.people.enums import TipoOrientacao
 
 PADRAO_VARIAVEL = re.compile(r"\{([a-z_]+)\}")
 
@@ -104,6 +104,7 @@ def montar_contexto(alerta: dict) -> dict[str, str]:
         "titulo_dissertacao": alerta.get("titulo_dissertacao") or SEM_INFORMACAO,
     }
 
+
 def encontrar_variaveis_desconhecidas(template: str) -> List[str]:
     """Variáveis usadas no template que não estão na lista branca (sem repetição)."""
     usadas = PADRAO_VARIAVEL.findall(template)
@@ -139,6 +140,7 @@ def montar_assunto(alerta: dict) -> str:
     """Ex.: "PPGI/UFAL – Prazo de Exame de Qualificação vence em 5 dias"."""
     situacao = _descrever_situacao(alerta["dias_restantes"])
     return f"PPGI/UFAL – Prazo de {alerta['nome_prazo']} {situacao}"
+
 
 def texto_para_html(texto: str) -> str:
     """

@@ -1,22 +1,23 @@
 from datetime import date
+
 from dateutil.relativedelta import relativedelta
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 
-from app.milestones.models import (
-    Dissertacao, 
-    Qualificacao, 
-    Defesa, 
-    ProrrogacaoHistorico
-)
-from app.people.models import Estudante
-from app.calendar.models import SuspensaoCalendario
 import app.milestones.enums as enumStatus
+from app.calendar.models import SuspensaoCalendario
+from app.milestones.models import (
+    Defesa,
+    Dissertacao,
+    ProrrogacaoHistorico,
+    Qualificacao,
+)
 from app.milestones.services.academic_tracking_service import (
-    MESES_PARA_QUALIFICACAO,
     MESES_PARA_DEFESA,
+    MESES_PARA_QUALIFICACAO,
     somar_meses,
 )
+from app.people.enums import StatusEstudanteEnum
+from app.people.models import Estudante
 
 MESES_REPETICAO_QUALIFICACAO = 3
 
@@ -34,6 +35,10 @@ STATUS_DEFESA_ENCERRADA = {
     enumStatus.StatusDefesa.REPROVADO_DEFINITIVO.value,
     enumStatus.StatusDefesa.REPROVADO_POR_PRAZO.value,
 }
+
+# Só estudantes nesses status têm os prazos recalculados.
+STATUS_RECALCULAVEIS = {StatusEstudanteEnum.ATIVO}
+
 
 def _calcular_dias_suspensao_aplicaveis(
     suspensoes: list[SuspensaoCalendario],
@@ -60,38 +65,41 @@ def recalcular_prazos_estudante(db: Session, id_estudante: int):
     Recalcula do zero as datas limites de Qualificação e Defesa do estudante
     com base na data de início da dissertação, prorrogações aprovadas e suspensões.
     """
-    
+
     # 1. Buscar os dados base do estudante
     estudante = db.query(Estudante).filter(Estudante.id_estudante == id_estudante).first()
     dissertacao = db.query(Dissertacao).filter(Dissertacao.id_estudante == id_estudante).first()
-    
-    if not estudante or not dissertacao or not dissertacao.data_inicio:
-        return # Sem data base, não há o que calcular
 
-    STATUS_RECALCULAVEIS = {
-        enumStatus.StatusEstudanteEnum.ATIVO,
-    }
+    if not estudante or not dissertacao or not dissertacao.data_inicio:
+        return  # Sem data base, não há o que calcular
 
     if estudante.status_atual not in STATUS_RECALCULAVEIS:
         return
-    
+
     data_inicio = dissertacao.data_inicio
 
     # 2. Buscar todas as prorrogações aprovadas do estudante
     prorrogacoes = db.query(ProrrogacaoHistorico).filter(
         ProrrogacaoHistorico.id_estudante == id_estudante,
-        ProrrogacaoHistorico.resultado_pedido == enumStatus.ResultadoPedidoProrrogacao.DEFERIDO.value
+        ProrrogacaoHistorico.resultado_pedido == enumStatus.ResultadoPedidoProrrogacao.DEFERIDO.value,
     ).all()
 
-    meses_prorrogacao_qualificacao = sum(p.quantidade_meses for p in prorrogacoes if p.tipo_prazo == enumStatus.TipoPrazoProrrogacao.QUALIFICACAO.value)
-    meses_prorrogacao_defesa = sum(p.quantidade_meses for p in prorrogacoes if p.tipo_prazo == enumStatus.TipoPrazoProrrogacao.DEFESA.value)
+    meses_prorrogacao_qualificacao = sum(
+        p.quantidade_meses
+        for p in prorrogacoes
+        if p.tipo_prazo == enumStatus.TipoPrazoProrrogacao.QUALIFICACAO.value
+    )
+    meses_prorrogacao_defesa = sum(
+        p.quantidade_meses
+        for p in prorrogacoes
+        if p.tipo_prazo == enumStatus.TipoPrazoProrrogacao.DEFESA.value
+    )
 
     # 3. Buscar suspensões ativas (com dias_suspensos já calculados)
     suspensoes = db.query(SuspensaoCalendario).filter(
         SuspensaoCalendario.dias_suspensos.isnot(None)
     ).all()
 
-    # --- CÁLCULO DA QUALIFICAÇÃO ---
     # --- CÁLCULO DA QUALIFICAÇÃO ---
     qualificacao = (
         db.query(Qualificacao)
@@ -102,7 +110,7 @@ def recalcular_prazos_estudante(db: Session, id_estudante: int):
     if qualificacao and qualificacao.status_qualificacao not in STATUS_QUALIFICACAO_ENCERRADA:
         eh_segunda_tentativa = (
             qualificacao.tentativa >= 2
-            or qualificacao.status_qualificacao == "AGUARDANDO_NOVA_BANCA"
+            or qualificacao.status_qualificacao == enumStatus.StatusQualificacao.AGUARDANDO_NOVA_BANCA.value
         )
 
         if eh_segunda_tentativa and qualificacao.data_realizacao:
@@ -133,7 +141,6 @@ def recalcular_prazos_estudante(db: Session, id_estudante: int):
         qualificacao.prazo_maximo_qualificacao = data_base_qualificacao + relativedelta(days=dias_add)
 
     # --- CÁLCULO DA DEFESA ---
-# --- CÁLCULO DA DEFESA ---
     defesa = (
         db.query(Defesa)
         .filter(Defesa.id_dissertacao == dissertacao.id_dissertacao)
@@ -161,7 +168,7 @@ def aplicar_suspensao_global(db: Session):
     Deve ser chamado na rota do CRUD de Suspensão assim que a suspensão é finalizada/atualizada.
     """
     estudantes_ativos = db.query(Estudante.id_estudante).filter(
-        Estudante.status_atual == enumStatus.StatusEstudanteEnum.ATIVO.value
+        Estudante.status_atual == StatusEstudanteEnum.ATIVO
     ).all()
 
     for (id_estudante,) in estudantes_ativos:

@@ -8,7 +8,7 @@ from app.core.security import autorizar
 
 router = APIRouter(prefix="/professores", tags=["Professores"])
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+from app.core.config import PERFIS_GESTAO
 
 @router.post(
     "",

@@ -21,16 +21,15 @@ from app.automation.schemas import (
     ErroExecucaoImportacao,
 )
 from app.core.security import autorizar
-from app.automation.importacao_discentes_service import (
+from app.automation.services.importacao_discentes_service import (
     gerar_preview_importacao,
     ArquivoImportacaoInvalido,
 )
 from app.milestones.services.prazos_service import recalcular_prazos_estudante
+from app.core.config import PERFIS_GESTAO
 
 
 router = APIRouter(prefix="/importacao", tags=["Importação"])
-
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
 
 
 def _buscar_semestre_valido(db_connection: Session, id_semestre: int):

@@ -1,8 +1,25 @@
+"""
+Cria as tabelas e os dados iniciais (perfis, usuários, tipos de prazo, gatilhos e disciplinas).
+
+Uso (dentro de back-end/):
+    python -m scripts.init_database                      -> uso normal
+    python -m scripts.init_database --forcar-templates   -> restaura o texto padrão de todos os gatilhos
+"""
 import os
 import sys
-from db.database import engine, Base, SessionLocal
-from db import models
-from db import usuario
+
+from app.core.database import Base, SessionLocal, engine
+
+# Importar TODOS os módulos de models registra as tabelas em Base.metadata.
+# Sem isso, create_all não cria as tabelas (e as FKs por string não resolvem).
+from app.alerts import models as alerts_models
+from app.auth import models as auth_models
+from app.calendar import models as calendar_models  # noqa: F401
+from app.curriculum import models as curriculum_models
+from app.milestones import models as milestones_models  # noqa: F401
+from app.people import models as people_models  # noqa: F401
+
+from app.auth.repositories import user as user_repo
 
 PERFIS_PADRAO = [
     {"nome_perfil": "ADMIN", "descricao": "Administrador com acesso total ao sistema"},
@@ -20,7 +37,7 @@ PERFIS_PADRAO = [
 # Use as variáveis do minuta_service; elas são preenchidas com o valor real:
 #   {situacao_prazo} -> "vence em 13 dias", "vence hoje", "venceu há 3 dias"
 #   {data_limite}    -> DD/MM/AAAA          {nome_prazo} -> nome do tipo de prazo
-# (veja a lista completa no topo de services/minuta_service.py)
+# (veja a lista completa no topo de app/alerts/services/minuta_service.py)
 PRAZOS_E_GATILHOS_PADRAO = [
     {
         "codigo_prazo": "QUALIFICACAO",
@@ -213,7 +230,9 @@ DISCIPLINAS_PADRAO = [
 
 
 def garantir_diretorio_banco():
-    pasta_banco = os.path.dirname("./dados/database_ppgi.db")    
+    """Cria a pasta do arquivo SQLite, lida direto da URL do engine (sem caminho duplicado)."""
+    caminho_banco = engine.url.database
+    pasta_banco = os.path.dirname(caminho_banco) if caminho_banco else ""
     if pasta_banco and not os.path.exists(pasta_banco):
         os.makedirs(pasta_banco, exist_ok=True)
         print(f"Pasta '{pasta_banco}' criada com sucesso!")
@@ -222,13 +241,14 @@ def garantir_diretorio_banco():
 def inicializar_perfis(db):
     print("Verificando perfis padrão...")
     for perfil_info in PERFIS_PADRAO:
-        perfil = db.query(models.Perfil).filter(models.Perfil.nome_perfil == perfil_info["nome_perfil"]).first()
+        perfil = db.query(auth_models.Perfil).filter(
+            auth_models.Perfil.nome_perfil == perfil_info["nome_perfil"]
+        ).first()
         if not perfil:
-            novo_perfil = models.Perfil(
+            db.add(auth_models.Perfil(
                 nome_perfil=perfil_info["nome_perfil"],
-                descricao=perfil_info["descricao"]
-            )
-            db.add(novo_perfil)
+                descricao=perfil_info["descricao"],
+            ))
     db.commit()
 
 
@@ -249,12 +269,12 @@ def inicializar_prazos_e_gatilhos(db, forcar_templates=False):
     preservados = 0
 
     for item in PRAZOS_E_GATILHOS_PADRAO:
-        tipo = db.query(models.TipoPrazo).filter(
-            models.TipoPrazo.codigo_prazo == item["codigo_prazo"]
+        tipo = db.query(alerts_models.TipoPrazo).filter(
+            alerts_models.TipoPrazo.codigo_prazo == item["codigo_prazo"]
         ).first()
 
         if tipo is None:
-            tipo = models.TipoPrazo(
+            tipo = alerts_models.TipoPrazo(
                 codigo_prazo=item["codigo_prazo"],
                 nome_prazo=item["nome_prazo"],
                 descricao=item["descricao"],
@@ -264,7 +284,7 @@ def inicializar_prazos_e_gatilhos(db, forcar_templates=False):
             db.refresh(tipo)
 
             for g in item["gatilhos"]:
-                db.add(models.GatilhoAlerta(
+                db.add(alerts_models.GatilhoAlerta(
                     id_tipo_prazo=tipo.id_tipo_prazo,
                     dias_antecedencia=g["dias"],
                     mensagem_template=g["msg"],
@@ -274,9 +294,9 @@ def inicializar_prazos_e_gatilhos(db, forcar_templates=False):
 
         # Tipo já existe: só sincroniza os textos
         for g in item["gatilhos"]:
-            gatilho = db.query(models.GatilhoAlerta).filter(
-                models.GatilhoAlerta.id_tipo_prazo == tipo.id_tipo_prazo,
-                models.GatilhoAlerta.dias_antecedencia == g["dias"],
+            gatilho = db.query(alerts_models.GatilhoAlerta).filter(
+                alerts_models.GatilhoAlerta.id_tipo_prazo == tipo.id_tipo_prazo,
+                alerts_models.GatilhoAlerta.dias_antecedencia == g["dias"],
             ).first()
             if gatilho is None:
                 continue  # foi removido de propósito; não recria
@@ -300,20 +320,19 @@ def inicializar_disciplinas(db):
     print("Verificando catálogo de disciplinas padrão...")
     novas_count = 0
     for d in DISCIPLINAS_PADRAO:
-        disciplina_existente = db.query(models.Disciplina).filter(
-            models.Disciplina.codigo_disciplina == d["codigo"]
+        existente = db.query(curriculum_models.Disciplina).filter(
+            curriculum_models.Disciplina.codigo_disciplina == d["codigo"]
         ).first()
 
-        if not disciplina_existente:
-            nova_disciplina = models.Disciplina(
-                    codigo_disciplina=d["codigo"],
-                    nome_disciplina=d["nome"],
-                    grupo_disciplina=d["grupo"],
-                    natureza_disciplina=d["natureza"],
-                    creditos=d["creditos"],
-                    eh_obrigatoria=d["obrigatoria"]
-            )
-            db.add(nova_disciplina)
+        if not existente:
+            db.add(curriculum_models.Disciplina(
+                codigo_disciplina=d["codigo"],
+                nome_disciplina=d["nome"],
+                grupo_disciplina=d["grupo"],
+                natureza_disciplina=d["natureza"],
+                creditos=d["creditos"],
+                eh_obrigatoria=d["obrigatoria"],
+            ))
             novas_count += 1
 
     if novas_count > 0:
@@ -324,27 +343,25 @@ def inicializar_disciplinas(db):
 
 
 def vincular_perfil_usuario(db, id_usuario, nome_perfil):
-    perfil = db.query(models.Perfil).filter(models.Perfil.nome_perfil == nome_perfil).first()
+    perfil = db.query(auth_models.Perfil).filter(
+        auth_models.Perfil.nome_perfil == nome_perfil
+    ).first()
     if not perfil:
         return
 
-    vinculo_existente = db.query(models.UsuarioPerfil).filter(
-        models.UsuarioPerfil.id_usuario == id_usuario,
-        models.UsuarioPerfil.id_perfil == perfil.id_perfil
+    vinculo_existente = db.query(auth_models.UsuarioPerfil).filter(
+        auth_models.UsuarioPerfil.id_usuario == id_usuario,
+        auth_models.UsuarioPerfil.id_perfil == perfil.id_perfil,
     ).first()
 
     if not vinculo_existente:
-        novo_vinculo = models.UsuarioPerfil(
-            id_usuario=id_usuario,
-            id_perfil=perfil.id_perfil
-        )
-        db.add(novo_vinculo)
+        db.add(auth_models.UsuarioPerfil(id_usuario=id_usuario, id_perfil=perfil.id_perfil))
         db.commit()
 
 
 def criar_banco(forcar_templates=False):
     garantir_diretorio_banco()
-    
+
     print("Criando tabelas no banco de dados SQLite...")
     Base.metadata.create_all(bind=engine)
     print("Tabelas verificadas/criadas!")
@@ -364,25 +381,27 @@ def criar_banco(forcar_templates=False):
         for perfil_info in PERFIS_PADRAO:
             nome_perfil = perfil_info["nome_perfil"]
             email_usuario = f"{nome_perfil.lower()}.ppgi@ic.ufal.br"
-            
-            usuario_db = db.query(models.Usuario).filter(models.Usuario.email == email_usuario).first()
-            
+
+            usuario_db = db.query(auth_models.Usuario).filter(
+                auth_models.Usuario.email == email_usuario
+            ).first()
+
             if not usuario_db:
                 print(f"Criando conta de usuário para o perfil {nome_perfil}...")
-                usuario_db = usuario.criar_usuario(db, email_usuario, "senha123")
+                usuario_db = user_repo.criar_usuario(db, email_usuario, "senha123")
+                if usuario_db is None:
+                    print(f"Não foi possível criar o usuário {email_usuario}.")
+                    continue
                 print(f"Usuário {nome_perfil} criado com sucesso! ID: {usuario_db.id_usuario}")
             else:
                 print(f"Usuário {email_usuario} já existente.")
 
-            if usuario_db:
-                vincular_perfil_usuario(db, usuario_db.id_usuario, nome_perfil)
-                print(f"Perfil {nome_perfil} vinculado ao usuário {email_usuario} com sucesso!")
+            vincular_perfil_usuario(db, usuario_db.id_usuario, nome_perfil)
+            print(f"Perfil {nome_perfil} vinculado ao usuário {email_usuario} com sucesso!")
 
     finally:
         db.close()
 
 
 if __name__ == "__main__":
-    # python -m db.init_database                      -> uso normal
-    # python -m db.init_database --forcar-templates    -> restaura o texto padrão de todos os gatilhos
     criar_banco(forcar_templates="--forcar-templates" in sys.argv)

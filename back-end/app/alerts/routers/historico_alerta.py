@@ -25,7 +25,7 @@ from app.core.security import autorizar
 from app.alerts.services import alerta_disparo_service
 from app.alerts.services.alerta_disparo_service import ConflitoDisparo, RecursoNaoEncontrado
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+from app.core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/historico-alertas", tags=["Histórico de Alertas"])
 

@@ -23,12 +23,13 @@ from typing import Dict, List, Optional, Tuple
 from email_validator import EmailNotValidError, validate_email
 from sqlalchemy.orm import Session
 
-from app.alerts.repositories import alerta as crud_alerta
 from app.alerts import models
-from app.core.database import SessionLocal
 from app.alerts.enums import StatusEnvioAlerta
+from app.alerts.repositories import alerta as crud_alerta
 from app.alerts.services import minuta_service
 from app.alerts.services.email_service import ErroEnvioEmail, enviar_email
+from app.core.database import SessionLocal
+from app.people.models import Estudante
 
 logger = logging.getLogger(__name__)
 
@@ -142,7 +143,7 @@ def _enviar_e_registrar(
 
 def _carregar_par(
     db_connection: Session, id_estudante: int, id_gatilho: int
-) -> Tuple[models.Estudante, models.GatilhoAlerta]:
+) -> Tuple[Estudante, models.GatilhoAlerta]:
     estudante = crud_alerta.buscar_estudante(db_connection, id_estudante)
     if estudante is None:
         raise RecursoNaoEncontrado(f"Estudante {id_estudante} não encontrado.")

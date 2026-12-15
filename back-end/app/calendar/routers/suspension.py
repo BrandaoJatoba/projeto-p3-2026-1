@@ -10,7 +10,7 @@ from app.milestones.services.prazos_service import aplicar_suspensao_global
 
 router = APIRouter(prefix="/configuracoes/suspensoes", tags=["Suspensoes"])
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+from app.core.config import PERFIS_GESTAO
 
 @router.post("", response_model=SuspensaoCalendarioResponse, status_code=status.HTTP_201_CREATED)
 def criar_suspensao(

@@ -1,31 +1,43 @@
 """
 Carga inicial de dados sintéticos (mock) para desenvolvimento.
 
-Pré-requisito: rodar o init_database.py antes (perfis, gatilhos e disciplinas).
+Uso (dentro de back-end/):  python -m scripts.populate_mock
+
+Pré-requisito: rodar o scripts/init_database.py antes (perfis, gatilhos e disciplinas).
 Data de referência dos cenários: 30/11/2026 (use GET /alertas/pendentes?data_referencia=2026-11-30).
 
 Cenários cobertos (9 discentes): ingressante, reta final, titulada, 2ª qualificação,
 desligada (RN04), qualificação vencendo, ingresso após as greves, pós-defesa condicional
 e discente atrasada (defesa vencida mesmo com os +45 dias da greve).
 
-Os prazos NÃO são digitados à mão: cada discente nasce com os prazos regimentais e, no
-fim, o prazos_service recalcula tudo com prorrogações e suspensões.
-Os dados respeitam as regras do sistema (RN04, RN06, RN07): ex.: quem tem qualificação
-concluída/reprovada tem >= 12 créditos aprovados; prorrogações têm no máximo 6 meses.
-
 Os prazos NÃO são digitados à mão: cada estudante nasce com os prazos regimentais
 (AcademicTrackingService) e, no fim, o prazos_service recalcula tudo com
 prorrogações e suspensões. Assim o mock exercita as mesmas regras do sistema.
+Os dados respeitam as regras do sistema (RN04, RN06, RN07): ex.: quem tem qualificação
+concluída/reprovada tem >= 12 créditos aprovados; prorrogações têm no máximo 6 meses.
 """
 from datetime import date, datetime
 
 from sqlalchemy.orm import Session, selectinload
 
-from db.database import SessionLocal
-from db import models
-import db.enumStatus as E
-from services.academic_tracking_service import AcademicTrackingService
-from services.prazos_service import recalcular_prazos_estudante
+from app.alerts.models import GatilhoAlerta, HistoricoAlertaEnviado, TipoPrazo
+from app.calendar.models import SemestreLetivo, SuspensaoCalendario
+from app.core.database import SessionLocal
+from app.curriculum.models import Disciplina
+from app.milestones.models import (
+    Defesa,
+    Dissertacao,
+    EstagioDocencia,
+    HistoricoDisciplina,
+    Proficiencia,
+    ProrrogacaoHistorico,
+    Qualificacao,
+    SubmissaoArtigo,
+)
+from app.milestones.services.academic_tracking_service import AcademicTrackingService
+from app.milestones.services.prazos_service import recalcular_prazos_estudante
+from app.people.enums import StatusEstudanteEnum
+from app.people.models import Estudante, EstudanteOrientador, Professor
 
 # ==========================================================================
 # DADOS BASE
@@ -97,7 +109,7 @@ ESTUDANTES = [
     {
         "cenario": "Ingressante recente, ainda cursando disciplinas; SIGAA vazio (com 1 coorientador)",
         "matricula": "20252001", "nome": "Ana Beatriz Souza",
-        "status": E.StatusEstudanteEnum.ATIVO, "semestre": "2025.2",
+        "status": StatusEstudanteEnum.ATIVO, "semestre": "2025.2",
         "prof": 1, "coorientadores": [0], "bolsista": True, "sigaa": None,
         "titulo": "Detecção de Anomalias em Séries Temporais",
         "disciplinas": {"BASICAS": 1, "ELETIVAS": 2},
@@ -113,7 +125,7 @@ ESTUDANTES = [
     {
         "cenario": "Reta final: qualificada, banca solicitada, defesa prorrogada em 6 meses (2 coorientadores)",
         "matricula": "20242002", "nome": "Bruno Carvalho Lima",
-        "status": E.StatusEstudanteEnum.ATIVO, "semestre": "2024.2",
+        "status": StatusEstudanteEnum.ATIVO, "semestre": "2024.2",
         "prof": 0, "coorientadores": [3, 5], "bolsista": True, "sigaa": None,
         "titulo": "Testes Automatizados de Sistemas Baseados em IA",
         "disciplinas": {"BASICAS": 2, "ELETIVAS": 3, "TOPICOS_ESPECIAIS": 1},
@@ -136,7 +148,7 @@ ESTUDANTES = [
     {
         "cenario": "Titulada: todos os marcos concluídos (prazos congelados, sem alertas)",
         "matricula": "20241003", "nome": "Carla Mendes Rocha",
-        "status": E.StatusEstudanteEnum.TITULADO, "semestre": "2024.1",
+        "status": StatusEstudanteEnum.TITULADO, "semestre": "2024.1",
         "prof": 2, "bolsista": False, "sigaa": date(2026, 4, 15),
         "titulo": "Otimização Bioinspirada para Roteamento",
         "disciplinas": {"BASICAS": 2, "ELETIVAS": 3, "TOPICOS_ESPECIAIS": 1},
@@ -158,7 +170,7 @@ ESTUDANTES = [
     {
         "cenario": "Reprovado na 1ª qualificação, aprovado na 2ª; falta artigo; SIGAA manual divergente",
         "matricula": "20251004", "nome": "Diego Ferreira Alves",
-        "status": E.StatusEstudanteEnum.ATIVO, "semestre": "2025.1",
+        "status": StatusEstudanteEnum.ATIVO, "semestre": "2025.1",
         "prof": 3, "coorientadores": [1], "bolsista": True, "sigaa": date(2027, 3, 1),
         "titulo": "Classificação de Imagens Médicas com Poucos Dados",
         "disciplinas": {"BASICAS": 2, "ELETIVAS": 3},
@@ -177,7 +189,7 @@ ESTUDANTES = [
     {
         "cenario": "Desligada: conceito D duas vezes na mesma disciplina e reprovação definitiva",
         "matricula": "20232005", "nome": "Elisa Nascimento Dias",
-        "status": E.StatusEstudanteEnum.DESLIGADO, "semestre": "2023.2",
+        "status": StatusEstudanteEnum.DESLIGADO, "semestre": "2023.2",
         "prof": 4, "bolsista": False, "sigaa": None,
         "titulo": "Modelagem de Sistemas de Tempo Real",
         "disciplinas": {"BASICAS": 1, "ELETIVAS": 2},
@@ -196,7 +208,7 @@ ESTUDANTES = [
     {
         "cenario": "Qualificação vence em ~12 dias: prorrogação de 4 meses deferida + novo pedido em análise (com coorientador)",
         "matricula": "20251006", "nome": "Gustavo Pereira Costa",
-        "status": E.StatusEstudanteEnum.ATIVO, "semestre": "2025.1",
+        "status": StatusEstudanteEnum.ATIVO, "semestre": "2025.1",
         "prof": 5, "coorientadores": [4], "bolsista": True, "sigaa": None,
         "titulo": "Agentes Inteligentes para Educação Adaptativa",
         "disciplinas": {"BASICAS": 2, "ELETIVAS": 2},
@@ -214,7 +226,7 @@ ESTUDANTES = [
     {
         "cenario": "Ingressou DEPOIS das suspensões (não deve receber dias extras)",
         "matricula": "20262007", "nome": "Helena Barbosa Teixeira",
-        "status": E.StatusEstudanteEnum.ATIVO, "semestre": "2026.2",
+        "status": StatusEstudanteEnum.ATIVO, "semestre": "2026.2",
         "prof": 0, "bolsista": True, "sigaa": None,
         "titulo": None,
         "disciplinas": {},
@@ -226,7 +238,7 @@ ESTUDANTES = [
     {
         "cenario": "Pós-defesa: aprovado condicionalmente, aguardando versão final (60 dias)",
         "matricula": "20242008", "nome": "Igor Tavares Santos",
-        "status": E.StatusEstudanteEnum.POS_DEFESA, "semestre": "2024.2",
+        "status": StatusEstudanteEnum.POS_DEFESA, "semestre": "2024.2",
         "prof": 2, "bolsista": False, "sigaa": None,
         "titulo": "Aprendizado por Reforço em Ambientes Não Estacionários",
         "disciplinas": {"BASICAS": 2, "ELETIVAS": 3, "TOPICOS_ESPECIAIS": 1},
@@ -249,7 +261,7 @@ ESTUDANTES = [
     {
         "cenario": "Atrasada: ingressou ANTES da greve de 2024 (recebe +45 dias) e a defesa segue vencida; sem artigo (alerta CRÍTICO)",
         "matricula": "20241009", "nome": "Joana Ribeiro Matos",
-        "status": E.StatusEstudanteEnum.ATIVO, "semestre": "2024.1",
+        "status": StatusEstudanteEnum.ATIVO, "semestre": "2024.1",
         "prof": 1, "bolsista": False, "sigaa": None,
         "titulo": "Recomendação de Artigos Científicos com Grafos de Conhecimento",
         "disciplinas": {"BASICAS": 2, "ELETIVAS": 3},
@@ -284,9 +296,9 @@ def _selecionar(lista, n, deslocamento):
 def _carregar_semestres(db: Session) -> dict:
     semestres = {}
     for codigo, inicio, fim in SEMESTRES:
-        sem = db.query(models.SemestreLetivo).filter_by(codigo_semestre=codigo).first()
+        sem = db.query(SemestreLetivo).filter_by(codigo_semestre=codigo).first()
         if not sem:
-            sem = models.SemestreLetivo(
+            sem = SemestreLetivo(
                 codigo_semestre=codigo, data_inicio_real=inicio,
                 data_fim_real=fim, dias_letivos=100,
             )
@@ -298,8 +310,8 @@ def _carregar_semestres(db: Session) -> dict:
 
 def _carregar_suspensoes(db: Session, semestres: dict):
     for motivo, cod_sem, inicio, fim, dias in SUSPENSOES:
-        if not db.query(models.SuspensaoCalendario).filter_by(motivo=motivo).first():
-            db.add(models.SuspensaoCalendario(
+        if not db.query(SuspensaoCalendario).filter_by(motivo=motivo).first():
+            db.add(SuspensaoCalendario(
                 id_semestre=semestres[cod_sem].id_semestre, motivo=motivo,
                 data_inicio_suspensao=inicio, data_fim_suspensao=fim, dias_suspensos=dias,
             ))
@@ -309,9 +321,9 @@ def _carregar_suspensoes(db: Session, semestres: dict):
 def _carregar_professores(db: Session) -> list:
     professores = []
     for nome, email in PROFESSORES:
-        prof = db.query(models.Professor).filter_by(nome_professor=nome).first()
+        prof = db.query(Professor).filter_by(nome_professor=nome).first()
         if not prof:
-            prof = models.Professor(nome_professor=nome, email=email)
+            prof = Professor(nome_professor=nome, email=email)
             db.add(prof)
         elif not prof.email:
             prof.email = email
@@ -323,15 +335,15 @@ def _carregar_professores(db: Session) -> list:
 def _carregar_catalogo(db: Session) -> dict:
     naturezas = ["BASICAS", "ELETIVAS", "TOPICOS_ESPECIAIS", "ESTUDO_DIRIGIDO", "DOCENCIA"]
     return {
-        n: db.query(models.Disciplina)
+        n: db.query(Disciplina)
              .filter_by(natureza_disciplina=n)
-             .order_by(models.Disciplina.id_disciplina).all()
+             .order_by(Disciplina.id_disciplina).all()
         for n in naturezas
     }
 
 
 def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
-    if db.query(models.Estudante).filter_by(matricula=spec["matricula"]).first():
+    if db.query(Estudante).filter_by(matricula=spec["matricula"]).first():
         print(f"  - {spec['nome']}: já existe, ignorado.")
         return None
 
@@ -339,7 +351,7 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
     codigos = [c for c, _, _ in SEMESTRES]
 
     # --- Estudante + Vínculos de Orientação (N:N) + Dissertação ---
-    est = models.Estudante(
+    est = Estudante(
         matricula=spec["matricula"], nome_discente=spec["nome"], status_atual=spec["status"],
         id_semestre=sem.id_semestre,
         eh_bolsista=spec["bolsista"], prazo_conclusao_sigaa=spec["sigaa"],
@@ -351,7 +363,7 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
     ids_vinculados = set()
     if spec.get("prof") is not None:
         id_principal = professores[spec["prof"]].id_professor
-        db.add(models.EstudanteOrientador(
+        db.add(EstudanteOrientador(
             id_estudante=est.id_estudante,
             id_professor=id_principal,
             tipo_orientacao="ORIENTADOR",
@@ -361,14 +373,14 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
     for idx_coorient in spec.get("coorientadores", []):
         id_coorient = professores[idx_coorient].id_professor
         if id_coorient not in ids_vinculados:
-            db.add(models.EstudanteOrientador(
+            db.add(EstudanteOrientador(
                 id_estudante=est.id_estudante,
                 id_professor=id_coorient,
                 tipo_orientacao="COORIENTADOR",
             ))
             ids_vinculados.add(id_coorient)
 
-    diss = models.Dissertacao(
+    diss = Dissertacao(
         id_estudante=est.id_estudante, titulo=spec.get("titulo"), data_inicio=sem.data_inicio_real,
     )
     db.add(diss)
@@ -378,7 +390,7 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
     prazos = AcademicTrackingService.calcular_prazos_iniciais(sem.data_inicio_real)
     for q in spec.get("qualificacoes", [{"tentativa": 1, "status": "PENDENTE",
                                           "data_realizacao": None}]):
-        db.add(models.Qualificacao(
+        db.add(Qualificacao(
             id_dissertacao=diss.id_dissertacao,
             prazo_maximo_qualificacao=prazos.prazo_maximo_qualificacao,
             status_qualificacao=q["status"],
@@ -386,7 +398,7 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
         ))
 
     dados_defesa = {"status_defesa": "PENDENTE", **spec.get("defesa", {})}
-    db.add(models.Defesa(
+    db.add(Defesa(
         id_dissertacao=diss.id_dissertacao,
         prazo_maximo_defesa=prazos.prazo_maximo_defesa, **dados_defesa,
     ))
@@ -400,15 +412,15 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
     conceitos = ["A", "B", "A", "C"]
     for i, disc in enumerate(aprovadas):
         sem_hist = semestres[codigos[min(idx_ingresso + i // 2, idx_max)]]
-        db.add(models.HistoricoDisciplina(
+        db.add(HistoricoDisciplina(
             id_estudante=est.id_estudante, id_disciplina=disc.id_disciplina,
             id_semestre=sem_hist.id_semestre, conceito=conceitos[i % len(conceitos)],
             status_disciplina="APROVADO",
         ))
     for ex in spec.get("extras", []):
-        disc = db.query(models.Disciplina).filter_by(codigo_disciplina=ex["codigo"]).first()
+        disc = db.query(Disciplina).filter_by(codigo_disciplina=ex["codigo"]).first()
         if disc:
-            db.add(models.HistoricoDisciplina(
+            db.add(HistoricoDisciplina(
                 id_estudante=est.id_estudante, id_disciplina=disc.id_disciplina,
                 id_semestre=semestres[ex["semestre"]].id_semestre,
                 conceito=ex["conceito"], status_disciplina=ex["status"],
@@ -417,7 +429,7 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
     # --- Proficiência ---
     if "proficiencia" in spec:
         p = spec["proficiencia"]
-        db.add(models.Proficiencia(
+        db.add(Proficiencia(
             id_estudante=est.id_estudante, status_certificado=p["status"],
             data_entrega_certificado=p.get("data"), consolidada_sigaa=p.get("sigaa", False),
         ))
@@ -426,7 +438,7 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
     if "estagio" in spec:
         g = spec["estagio"]
         disc_estagio = (catalogo["DOCENCIA"] or catalogo["ELETIVAS"])[0]
-        db.add(models.EstagioDocencia(
+        db.add(EstagioDocencia(
             id_estudante=est.id_estudante,
             id_professor_supervisor=professores[g["supervisor"]].id_professor,
             id_disciplina=disc_estagio.id_disciplina, id_semestre=semestres[g["semestre"]].id_semestre,
@@ -436,7 +448,7 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
 
     # --- Artigos ---
     for a in spec.get("artigos", []):
-        db.add(models.SubmissaoArtigo(
+        db.add(SubmissaoArtigo(
             titulo=a["titulo"], id_estudante=est.id_estudante, qualis=a["qualis"], tipo=a["tipo"],
             status_comprovante=a["status_comprovante"], data_entrega=a["data_entrega"],
             status_validacao_colegiado=a["status_validacao"],
@@ -444,7 +456,7 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
 
     # --- Prorrogações ---
     for p in spec.get("prorrogacoes", []):
-        db.add(models.ProrrogacaoHistorico(
+        db.add(ProrrogacaoHistorico(
             id_estudante=est.id_estudante, tipo_prazo=p["tipo"], quantidade_meses=p["meses"],
             data_pedido=p["pedido"], resultado_pedido=p["resultado"],
         ))
@@ -455,9 +467,9 @@ def _criar_estudante(db, spec, indice, semestres, professores, catalogo):
 
 def _obter_emails_cc_estudante(db: Session, id_estudante: int):
     vinculos = (
-        db.query(models.EstudanteOrientador)
-        .options(selectinload(models.EstudanteOrientador.professor))
-        .filter(models.EstudanteOrientador.id_estudante == id_estudante)
+        db.query(EstudanteOrientador)
+        .options(selectinload(EstudanteOrientador.professor))
+        .filter(EstudanteOrientador.id_estudante == id_estudante)
         .all()
     )
     ordenados = sorted(
@@ -473,20 +485,20 @@ def _obter_emails_cc_estudante(db: Session, id_estudante: int):
 
 def _carregar_alertas(db: Session):
     for matricula, cod_prazo, dias, status, quando in ALERTAS:
-        est = db.query(models.Estudante).filter_by(matricula=matricula).first()
+        est = db.query(Estudante).filter_by(matricula=matricula).first()
         gatilho = (
-            db.query(models.GatilhoAlerta)
-            .join(models.TipoPrazo, models.TipoPrazo.id_tipo_prazo == models.GatilhoAlerta.id_tipo_prazo)
-            .filter(models.TipoPrazo.codigo_prazo == cod_prazo,
-                    models.GatilhoAlerta.dias_antecedencia == dias)
+            db.query(GatilhoAlerta)
+            .join(TipoPrazo, TipoPrazo.id_tipo_prazo == GatilhoAlerta.id_tipo_prazo)
+            .filter(TipoPrazo.codigo_prazo == cod_prazo,
+                    GatilhoAlerta.dias_antecedencia == dias)
             .first()
         )
         if not est or not gatilho:
             continue
-        ja_existe = db.query(models.HistoricoAlertaEnviado).filter_by(
+        ja_existe = db.query(HistoricoAlertaEnviado).filter_by(
             id_estudante=est.id_estudante, id_gatilho=gatilho.id_gatilho).first()
         if not ja_existe:
-            tipo = db.get(models.TipoPrazo, gatilho.id_tipo_prazo)
+            tipo = db.get(TipoPrazo, gatilho.id_tipo_prazo)
             assunto = f"PPGI/UFAL – Prazo de {tipo.nome_prazo} vence em {dias} dias"
             corpo = (
                 f"Prezado(a) {est.nome_discente},\n\n"
@@ -494,7 +506,7 @@ def _carregar_alertas(db: Session):
                 "Em caso de dúvidas, entre em contato com a Secretaria do PPGI.\n\n"
                 "Atenciosamente,\nSecretaria do PPGI/UFAL"
             )
-            db.add(models.HistoricoAlertaEnviado(
+            db.add(HistoricoAlertaEnviado(
                 id_estudante=est.id_estudante,
                 id_gatilho=gatilho.id_gatilho,
                 data_envio=quando,
@@ -515,7 +527,7 @@ def criar_mock_data(db: Session):
 
     catalogo = _carregar_catalogo(db)
     if not catalogo["BASICAS"] and not catalogo["ELETIVAS"]:
-        print("Erro: nenhuma disciplina encontrada. Execute o init_database.py primeiro.")
+        print("Erro: nenhuma disciplina encontrada. Execute o scripts/init_database.py primeiro.")
         return
 
     semestres = _carregar_semestres(db)
@@ -539,10 +551,10 @@ def criar_mock_data(db: Session):
     for est, spec in zip(criados, [s for s in ESTUDANTES
                                    if s["matricula"] in {e.matricula for e in criados}]):
         db.refresh(est)
-        diss = db.query(models.Dissertacao).filter_by(id_estudante=est.id_estudante).first()
-        qual = (db.query(models.Qualificacao).filter_by(id_dissertacao=diss.id_dissertacao)
-                .order_by(models.Qualificacao.tentativa.desc()).first())
-        defesa = db.query(models.Defesa).filter_by(id_dissertacao=diss.id_dissertacao).first()
+        diss = db.query(Dissertacao).filter_by(id_estudante=est.id_estudante).first()
+        qual = (db.query(Qualificacao).filter_by(id_dissertacao=diss.id_dissertacao)
+                .order_by(Qualificacao.tentativa.desc()).first())
+        defesa = db.query(Defesa).filter_by(id_dissertacao=diss.id_dissertacao).first()
         print(f"  {est.matricula} {est.nome_discente:<26} [{est.status_atual.value:<9}] "
               f"qualif: {qual.prazo_maximo_qualificacao} ({qual.status_qualificacao}) | "
               f"defesa: {defesa.prazo_maximo_defesa} | sigaa: {est.prazo_conclusao_sigaa}")

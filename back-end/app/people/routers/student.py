@@ -21,7 +21,7 @@ from app.core.security import autorizar
 router = APIRouter(prefix="/estudantes", tags=["Estudantes"])
 
 # Perfis que gerenciam discentes. Definido uma vez para não repetir em cada rota.
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+from app.core.config import PERFIS_GESTAO
 
 
 def _montar_detalhado(db_connection: Session, estudante) -> EstudanteDetalhado:

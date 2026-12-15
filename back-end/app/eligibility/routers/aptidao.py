@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.people.models import Estudante 
-from app.eligibility.aptidao_service import calcular_aptidao_defesa 
+from app.eligibility.services.aptidao_service import calcular_aptidao_defesa 
 from app.eligibility.schemas import StatusDefesaResponse
 from app.core.security import autorizar
 

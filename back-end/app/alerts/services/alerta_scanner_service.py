@@ -21,15 +21,17 @@ from typing import Callable, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from app.alerts.repositories import alerta as crud_alerta
-from app.alerts import models
-from app.alerts.enums import (
+from app.milestones.enums import (
     StatusDefesa,
-    StatusEstudanteEnum,
     StatusHomologacaoBanca,
     StatusProcessoDiploma,
-    TipoOrientacao,
 )
-from app.milestones.services.prazos_service import STATUS_DEFESA_ENCERRADA, STATUS_QUALIFICACAO_ENCERRADA
+from app.milestones.services.prazos_service import (
+    STATUS_DEFESA_ENCERRADA,
+    STATUS_QUALIFICACAO_ENCERRADA,
+)
+from app.people.enums import StatusEstudanteEnum, TipoOrientacao
+from app.people.models import Estudante
 
 # Faixas de urgência (em dias restantes até o prazo)
 LIMITE_CRITICO = 7
@@ -126,7 +128,7 @@ EXTRATORES_DATA: Dict[str, Callable] = {
 }
 
 
-def _montar_orientadores(estudante: models.Estudante) -> List[dict]:
+def _montar_orientadores(estudante: Estudante) -> List[dict]:
     """Lista de orientadores (principal primeiro), já carregada via selectinload."""
     vinculos = sorted(
         (v for v in estudante.orientacoes if v.professor is not None),
@@ -238,4 +240,3 @@ def listar_alertas_pendentes(db_connection: Session, hoje: Optional[date] = None
 
     pendentes.sort(key=lambda a: (a["dias_restantes"], a["nome_discente"].lower()))
     return pendentes
-

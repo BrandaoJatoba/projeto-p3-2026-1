@@ -11,7 +11,7 @@ from app.milestones.schemas import (
 )
 from app.core.security import autorizar
 
-PERFIS_GESTAO = ["SECRETARIA", "COORDENACAO", "ADMIN"]
+from app.core.config import PERFIS_GESTAO
 
 router = APIRouter(prefix="/dissertacoes", tags=["Dissertações"])
 
